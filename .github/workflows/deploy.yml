@@ -1,4 +1,8 @@
-name: FxDrill Deploy (Cloudflare Pages + Worker)
+name: FxDrill Deploy (Verify + fxdrill-api Worker)
+
+# Frontend (`fxdrill`, https://fxdrill.lowkeylab.app) is deployed automatically via
+# Cloudflare Workers Builds (Static Assets) using root `wrangler.jsonc` (`assets.directory: ./dist`).
+# This workflow runs the full CI verification gate and deploys the `fxdrill-api` Worker from `worker/`.
 
 on:
   push:
@@ -11,7 +15,7 @@ permissions:
 
 jobs:
   build_and_verify:
-    name: Verify, Generate llms.txt & Build dist/
+    name: Verify llms.txt, Bank, Tests & dist/ Build
     runs-on: ubuntu-latest
 
     steps:
@@ -23,8 +27,8 @@ jobs:
         with:
           node-version: '20'
 
-      - name: Sync /llms.txt from SSOT
-        run: node scripts/generate_llms.mjs
+      - name: Check /llms.txt is synced with SSOT
+        run: node scripts/generate_llms.mjs --check
 
       - name: Validate question bank & compliance
         run: node scripts/validate_bank.mjs
@@ -39,13 +43,6 @@ jobs:
 
       - name: Post-build secret & compliance scan on dist/
         run: node scripts/validate_bank.mjs
-
-      - name: Upload dist/ artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: fxdrill-dist
-          path: dist/
-          retention-days: 3
 
   deploy_worker:
     name: Deploy fxdrill-api Worker
@@ -64,23 +61,3 @@ jobs:
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           workingDirectory: worker
           command: deploy
-
-  deploy_pages:
-    name: Deploy Cloudflare Pages (fxdrill.lowkeylab.app)
-    needs: [build_and_verify, deploy_worker]
-    runs-on: ubuntu-latest
-    if: ${{ !failure() && !cancelled() && secrets.CLOUDFLARE_API_TOKEN != '' && secrets.CLOUDFLARE_ACCOUNT_ID != '' }}
-
-    steps:
-      - name: Download verified dist/ artifact
-        uses: actions/download-artifact@v4
-        with:
-          name: fxdrill-dist
-          path: dist/
-
-      - name: Deploy dist/ to Cloudflare Pages
-        uses: cloudflare/wrangler-action@v3
-        with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: pages deploy dist --project-name=fxdrill --branch=main

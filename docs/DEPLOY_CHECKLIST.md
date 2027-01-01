@@ -1,63 +1,86 @@
 # FxDrill Production Deployment Checklist (`fxdrill.lowkeylab.app`)
-> 定位：零月費 Cloudflare Pages + Cloudflare Worker 免費層架構
+> 定位：零月費 **Cloudflare Workers Builds (Static Assets)** 前端站 + **Cloudflare Worker (`fxdrill-api`)** 免費層 AI 代理架構
 
 ---
 
-## 1. 首次部署 Cloudflare Worker (`fxdrill-api`) 與注入 Secrets
-在專案根目錄執行（需先登入 Cloudflare `npx wrangler login`）：
+## 1. 部署架構與模型對齊紀錄
+- **前端靜態站（`fxdrill`）**：託管於 **Cloudflare Workers Builds (Static Assets)**，由根目錄 [`wrangler.jsonc`](../wrangler.jsonc) 指定 `assets.directory: "./dist"`。
+  - Build command：`node scripts/build.mjs`
+  - Deploy command：`npx wrangler deploy`
+  - 自訂網域：`https://fxdrill.lowkeylab.app`（已實測 `/llms.txt` HTTP/2 200）
+- **AI 診斷代理（`fxdrill-api`）**：獨立部署於 `worker/` 目錄（[`worker/wrangler.toml`](../worker/wrangler.toml)），自訂網域 `https://api.fxdrill.lowkeylab.app`。
+  - 主力模型（Groq）：`openai/gpt-oss-120b`
+  - 備援模型（Gemini）：`gemini-2.5-flash`
+  - 雙失敗誠信降級：回傳 `{ "ok": false, "fallback": "layer3", "reason": "..." }`
+
+---
+
+## 2. Cloudflare Worker (`fxdrill-api`) 部署與 Secrets 注入
+於本地或 CI 部署 `fxdrill-api`（需先登入 Cloudflare `npx wrangler login`）：
 
 ```bash
 cd worker
 
-# 1. 部署 Worker 並綁定自訂網域 api.fxdrill.lowkeylab.app
+# 1. 部署 Worker 並套用自訂網域 api.fxdrill.lowkeylab.app
 npx wrangler deploy
 
-# 2. 注入免費層 LLM Secrets（切勿寫入 wrangler.toml 或前端）
+# 2. 注入免費層 LLM Secrets（切勿寫入 wrangler.toml 或前端程式碼）
 npx wrangler secret put GROQ_API_KEY
 npx wrangler secret put GEMINI_API_KEY
 ```
 
-> **防爆量與降級確認**：若暫時只注入其中一把 Key，或兩把皆尚未注入，`fxdrill-api` 皆會安全運作並於無法呼叫時回傳 `{ "ok": false, "fallback": "layer3", "reason": "..." }`，前端將無縫顯示 Layer 3 離線參考解。
+> **防爆量與降級確認**：若僅注入單一 Key 或暫時未設定，`fxdrill-api` 皆會安全降級並回傳 Layer 3 契約 JSON，前端無縫顯示內建參考解。
 
 ---
 
-## 2. 建立 Cloudflare Pages 專案與網域綁定 (`fxdrill.lowkeylab.app`)
-1. 前往 Cloudflare Dashboard → **Workers & Pages** → **Create** → **Pages** → 建立名為 `fxdrill` 的專案（Direct Upload 或 GitHub Actions 部署）。
-2. 在 `fxdrill` Pages 專案的 **Custom domains** 新增：`fxdrill.lowkeylab.app`（Cloudflare 會自動建立 CNAME 與 SSL 憑證）。
-3. 確認 `api.fxdrill.lowkeylab.app` 已於 `fxdrill-api` Worker 的 **Triggers → Custom Domains** 生效（由 `worker/wrangler.toml` 的 `routes` 自動建立）。
+## 3. Cloudflare Workers Builds 前端設定與 `fxdrill build token` 權限
+1. 前往 Cloudflare Dashboard → **Workers & Pages** → 選擇 **`fxdrill`** Worker（Git 整合 Workers Builds）。
+2. 確認根目錄 `wrangler.jsonc` 設定：
+   ```jsonc
+   {
+     "name": "fxdrill",
+     "compatibility_date": "2026-01-01",
+     "assets": {
+       "directory": "./dist"
+     }
+   }
+   ```
+3. **`fxdrill build token` 權限說明**：
+   - Cloudflare Workers Builds / GitHub Actions 部署皆針對 **Workers**（非舊版 Pages），Token 必須具備：
+     - `Account` → `Workers Scripts: Edit`
+     - `Account` → `Account Settings: Read`（讀取帳號資訊）
+     - 若需自動綁定自訂網域 Route：`Zone` → `Workers Routes: Edit`（對應 `lowkeylab.app` Zone）
+   - 不再需要 `Cloudflare Pages: Edit` 權限，亦禁止再執行 `wrangler pages deploy` 以免與 Workers Static Assets 衝突。
+4. 於 `fxdrill` Worker 的 **Settings → Domains & Routes** 綁定自訂網域：`fxdrill.lowkeylab.app`。
 
 ---
 
-## 3. 設定 GitHub Actions 自動部署（`.github/workflows/deploy.yml`）
+## 4. GitHub Actions 自動化（`.github/workflows/ci.yml` & `deploy.yml`）
 於 GitHub 儲存庫 **Settings → Secrets and variables → Actions** 設定：
 
-- **Secrets**：
-  - `CLOUDFLARE_API_TOKEN`（權限需包含 `Cloudflare Pages: Edit` 與 `Workers Scripts: Edit`）
+- **Secrets**（用於自動部署 `fxdrill-api` Worker）：
+  - `CLOUDFLARE_API_TOKEN`（具備 `Workers Scripts: Edit` 與 `Workers Routes: Edit`）
   - `CLOUDFLARE_ACCOUNT_ID`
 - **Variables（選填）**：
-  - `FXDRILL_DIAGNOSE_API_URL`：預設為 `https://api.fxdrill.lowkeylab.app/api/diagnose`（若改用其他 Worker 網址可於此覆寫，無須修改原始碼）。
+  - `FXDRILL_DIAGNOSE_API_URL`：預設 `https://api.fxdrill.lowkeylab.app/api/diagnose`
 
-每次 `push` 至 `main` 時，GitHub Actions 將自動執行：
-1. `node scripts/generate_llms.mjs`（確保 `/llms.txt` 與題庫/白名單 100% 同步）
-2. `node scripts/validate_bank.mjs`（合規、Schema、引擎實測、Layer 1 陷阱檢查）
-3. `node --test tests/*.test.mjs`（引擎、進度、Worker CORS/備援/降級、建置全測試）
-4. `node scripts/build.mjs`（輸出 `dist/` 含 `/privacy`、`/terms`、`/support`、`_redirects`、`_headers`、`robots.txt`、`sitemap.xml`、`llms.txt`）
-5. 建置後 `validate_bank.mjs` 復檢 `dist/` 零金鑰洩漏
-6. 自動部署 `fxdrill-api` Worker 與 Cloudflare Pages `dist/`
+每次 `push` 至 `main` 時：
+- **GitHub Actions (`deploy.yml`)** 依序執行：`generate_llms.mjs --check` → `validate_bank.mjs` → `node --test tests/*.test.mjs` → `build.mjs` → 建置後 `dist/` 零洩漏復檢 → 部署 `worker/` (`fxdrill-api`)。
+- **Cloudflare Workers Builds** 由 Git 觸發自動執行 `node scripts/build.mjs` 與 `npx wrangler deploy`，發佈前端 Static Assets 至 `fxdrill.lowkeylab.app`。
 
 ---
 
-## 4. 上線後 Smoke Test 驗證指令
+## 5. 上線後 Smoke Test 驗證指令
 
 ```bash
-# 檢查潔淨 URL 與 /llms.txt（皆應回傳 HTTP 200）
+# 1. 檢查潔淨 URL 與 /llms.txt（皆應回傳 HTTP/2 200）
 curl -I https://fxdrill.lowkeylab.app/
 curl -I https://fxdrill.lowkeylab.app/privacy
 curl -I https://fxdrill.lowkeylab.app/terms
 curl -I https://fxdrill.lowkeylab.app/support
 curl -s https://fxdrill.lowkeylab.app/llms.txt | head -n 15
 
-# 檢查 Worker 嚴格 CORS 預檢（允許正式網域，拒絕不明來源）
+# 2. 檢查 Worker 嚴格 CORS 預檢（允許正式網域，拒絕不明來源）
 curl -i -X OPTIONS https://api.fxdrill.lowkeylab.app/api/diagnose \
   -H "Origin: https://fxdrill.lowkeylab.app" \
   -H "Access-Control-Request-Method: POST"
@@ -66,9 +89,18 @@ curl -i -X OPTIONS https://api.fxdrill.lowkeylab.app/api/diagnose \
   -H "Origin: https://evil.example.com" \
   -H "Access-Control-Request-Method: POST"
 
-# 檢查 POST /api/diagnose（應回傳 Layer 2 AI 診斷或誠信 Layer 3 降級 JSON）
+# 3. 檢查 POST /api/diagnose（主力 Groq openai/gpt-oss-120b）
 curl -s -X POST https://api.fxdrill.lowkeylab.app/api/diagnose \
   -H "Origin: https://fxdrill.lowkeylab.app" \
   -H "Content-Type: application/json" \
   -d '{"questionId":"q001-sumifs-revenue","locale":"zh-TW","formula":"=SUMIFS(D2:D9, B2:B9, \"台北\")"}'
 ```
+
+---
+
+## 6. 上線後進階待驗項（Live QA Checklist）
+- [ ] **Gemini 備援降級實測**：於測試環境或暫時讓 Groq 回傳錯誤／移除 `GROQ_API_KEY` 時，驗證 `/api/diagnose` 自動切換至備援模型 `gemini-2.5-flash` 並回傳 `"provider": "gemini"`；同時驗證雙模型皆不可用時回傳 `{ "ok": false, "fallback": "layer3", "reason": "..." }` 且絕不出現 500 HTML。
+- [ ] **前端瀏覽器實機 CORS / 10 秒冷卻 / 每日額度檢核**：
+  1. 以瀏覽器開啟 `https://fxdrill.lowkeylab.app/`，輸入錯誤公式並點擊「AI 深入診斷（L2）」，於 DevTools Network 確認 `OPTIONS` 與 `POST https://api.fxdrill.lowkeylab.app/api/diagnose` CORS 正常通過且卡片顯示 `Layer 2 AI 診斷建議` 與免責聲明。
+  2. 送出後確認按鈕立即進入 **10 秒冷卻倒數並停用**（無法連點）。
+  3. 確認 `localStorage['fxdrill_progress_v1'].aiUsage.count` 遞增且剩餘次數從 `10` 降為 `9`；將計數設為 `10` 後再次點擊，確認無紅字報錯並無縫顯示 `Layer 3 離線參考解`。

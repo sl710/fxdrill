@@ -16,24 +16,23 @@
 
 ## Session 3 — 2027-01-01 (Phase 3 完成)
 - **負責角色**：Track A 執行開發工程師
-- **交付成果**：Cloudflare Worker `/api/diagnose`（嚴格 CORS、300 字元與 4 KB 限制、8s 逾時、Groq → Gemini Flash 備援、誠信 Layer 3 降級）、前端 10s 冷卻/每日 10 次額度與三層誠信標籤 UI、`.github/workflows/ci.yml` 與 `tests/worker.test.mjs`（24/24 PASS）。
+- **交付成果**：Cloudflare Worker `/api/diagnose`（嚴格 CORS、300 字元與 4 KB 限制、8s 逾時、Groq → Gemini 備援、誠信 Layer 3 降級）、前端 10s 冷卻/每日 10 次額度與三層誠信標籤 UI、`.github/workflows/ci.yml` 與 `tests/worker.test.mjs`（24/24 PASS）。
 
 ---
 
 ## Session 4 — 2027-01-01 (Phase 4 程式碼與自動化部署就緒)
 - **負責角色**：Track A 執行開發工程師
-- **交付成果**：
-  - **自動化 `/llms.txt` 生成與漂移偵測**（`scripts/generate_llms.mjs`）：從 `APP_CONFIG`、`WHITELISTED_FUNCTIONS` 與 `QUESTION_BANK` 自動生成 `public/llms.txt` 與 `dist/llms.txt`，並於 `validate_bank.mjs` 與 CI 執行 `--check` 確保零漂移。
-  - **正式環境 `DIAGNOSE_API_URL` 自動切換與建置注入**（`src/config/appConfig.js`、`scripts/build.mjs`）：
-    - `fxdrill.lowkeylab.app` → `https://api.fxdrill.lowkeylab.app/api/diagnose`
-    - `127.0.0.1` / `localhost` → `http://127.0.0.1:8787/api/diagnose`
-    - `*.pages.dev` 預覽網域未覆寫時自動走 Layer 3 離線降級；支援 `FXDRILL_DIAGNOSE_API_URL` 環境變數僅注入至 `dist/` 不汙染 `src/`
-    - `scripts/build.mjs` 同步輸出 `dist/_headers`（安全標頭）、`dist/_redirects`、`dist/robots.txt`、`dist/sitemap.xml` 與 `dist/llms.txt`
-  - **Cloudflare Worker & Pages 自動部署流水線**：
-    - 更新 `worker/wrangler.toml` 綁定自訂網域 `api.fxdrill.lowkeylab.app`（維持零明文密鑰）
-    - 新增 `.github/workflows/deploy.yml`（先通過全套驗證/測試/建置與 `dist/` 零洩漏掃描，再自動部署 `fxdrill-api` Worker 與 Cloudflare Pages `fxdrill` 專案）
-    - 建立 `docs/DEPLOY_CHECKLIST.md` 詳列 Wrangler Secrets 注入、GitHub Secrets 設定、自訂網域綁定與上線後 `curl` Smoke Test 指令
-  - **全套自動化驗證**：
-    - 新增 `tests/build_llms.test.mjs`（3 項測試，總計 **27/27 PASS**）
-    - `node scripts/generate_llms.mjs --check` PASS、`node scripts/validate_bank.mjs`（建置前後含 `dist/`）PASS、`node scripts/build.mjs` PASS
-- **待人工執行項目（需雲端帳密）**：推送至 GitHub 並依 `docs/DEPLOY_CHECKLIST.md` 注入 Cloudflare Secrets 與綁定 `fxdrill.lowkeylab.app`。
+- **交付成果**：自動化 `/llms.txt` 生成與 `--check` 漂移偵測（`scripts/generate_llms.mjs`）、正式環境 `DIAGNOSE_API_URL` 自動切換與建置期注入、`dist/_headers` / `robots.txt` / `sitemap.xml` 輸出、`.github/workflows/deploy.yml`、`docs/DEPLOY_CHECKLIST.md` 與 `tests/build_llms.test.mjs`（27/27 PASS）。
+
+---
+
+## Session 5 — 2027-01-01 (V1.0 正式上線排查、Workers Static Assets 對齊與收尾清理)
+- **負責角色**：人類維運部署 + Track A 執行開發工程師
+- **上線排查與修復紀錄**：
+  - **部署架構切換至 Workers Static Assets**：前端站改由 Cloudflare Workers Builds (Static Assets) 託管，於根目錄新增 `wrangler.jsonc`（`name: "fxdrill"`、`assets.directory: "./dist"`），Build command 為 `node scripts/build.mjs`、Deploy command 為 `npx wrangler deploy`，解決 `/llms.txt` 存取問題並實測 `https://fxdrill.lowkeylab.app/llms.txt` 回傳 **HTTP/2 200**。
+  - **Token 權限對齊**：調整 `fxdrill build token` 對應 Workers Builds（`Workers Scripts: Edit` / `Workers Routes: Edit`），不再依賴 Cloudflare Pages 權限。
+  - **上游 LLM 模型對齊**：將 `worker/wrangler.toml` 與 `worker/src/index.js` 對齊為線上實測通過之主力模型 Groq `openai/gpt-oss-120b` 與備援模型 Gemini `gemini-2.5-flash`，線上 `/api/diagnose` 實測通過。
+- **本輪收尾清理（待人類審核後 commit / push）**：
+  - 清理 `.github/workflows/deploy.yml`：移除過時 `deploy_pages`（`wrangler pages deploy`）步驟，保留完整驗證門檻（`generate_llms.mjs --check` → `validate_bank.mjs` → `node --test tests/*.test.mjs` → `build.mjs` → `dist/` 復檢）與 `worker/` (`fxdrill-api`) 部署步驟。
+  - 同步 `docs/DEPLOY_CHECKLIST.md`：全面對齊 Workers Static Assets、`fxdrill build token` 權限與最新模型名稱，補上「Gemini 備援降級實測」與「前端瀏覽器實機 CORS / 10 秒冷卻 / 每日額度檢核」兩項待驗清單。
+  - 更新 `docs/ROADMAP.md`：正式標記 **V1.0 Live & Verified**，鎖定下一階段為 V1.1 題庫擴充（並載明若導入 `XLOOKUP` / `IFERROR` 須先擴充白名單與同步 `public/llms.txt` / Worker `ALLOWED_QUESTION_IDS`）。
