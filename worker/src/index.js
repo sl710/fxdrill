@@ -18,6 +18,11 @@ export const ALLOWED_QUESTION_IDS = Object.freeze([
   'q001-sumifs-revenue',
   'q002-index-match-lookup',
   'q003-text-cleaning-ifs',
+  'q004-countifs-orders',
+  'q005-vlookup-exact',
+  'q006-mid-right-sku',
+  'q007-sum-if-bonus',
+  'q008-index-match-2way',
 ]);
 
 const ALLOWED_QUESTION_SET = new Set(ALLOWED_QUESTION_IDS);

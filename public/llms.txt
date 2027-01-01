@@ -16,10 +16,15 @@
   3. **Layer 3 (Offline Reference Fallback)**: Seamless fallback to built-in reference solutions and Excel version compatibility notes on HTTP 429, timeout, offline state, or daily cap reached.
 - **Local-First Progress**: Solved drills, daily streaks, and bilingual drafts are stored strictly in browser `localStorage` (`fxdrill_progress_v1`) with JSON export/import.
 
-## Seed Question Bank (3 Bilingual Drills)
+## Seed Question Bank (8 Bilingual Drills)
 - `q001-sumifs-revenue` (beginner | SUMIFS): Multi-Criteria Qualified Invoice Revenue / 多條件門市團購營收彙總
 - `q002-index-match-lookup` (intermediate | INDEX, MATCH): Left Lookup: Match Part Code to Supplier / 反向查表：依商品編號找出左側供應商
 - `q003-text-cleaning-ifs` (intermediate | TRIM, LEFT, IFS, TEXT, CONCAT): CRM Account Code Cleanup & ARR Tier Tagging / 髒資料清理與業績分級標籤自動產生
+- `q004-countifs-orders` (beginner | COUNTIFS): Multi-Criteria Open Support Ticket Count / 多條件電商客服逾期工單計數
+- `q005-vlookup-exact` (beginner | VLOOKUP): Exact Tax Rate Lookup with VLOOKUP / 未排序價目表精準查價（VLOOKUP 完全比對）
+- `q006-mid-right-sku` (intermediate | MID, RIGHT): Extract Region Code & Serial from Employee ID / 從混合料號擷取倉別代碼與末四碼序號
+- `q007-sum-if-bonus` (intermediate | SUM, IF): Department Travel Budget Cap Check (SUM + IF) / 團隊業績達標獎金門檻判斷
+- `q008-index-match-2way` (advanced | INDEX, MATCH): Two-Way Matrix Lookup: Quarterly Regional ARR / 雙向交叉查表：依寄送區域與重量級距查運費
 
 ## Clean Routes
 - `https://fxdrill.lowkeylab.app/` — Interactive Excel formula drill workspace
