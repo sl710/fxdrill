@@ -1,0 +1,27 @@
+# FxDrill
+
+> Free, open-access bilingual (zh-TW / en-US) Excel formula practice and diagnostics web application at https://fxdrill.lowkeylab.app (a public tool & portfolio project by lowkeylab.app).
+
+## Positioning
+- **100% Free & Open Access**: No login, no paywall, no subscription, no license key, and no payment processing inside the app.
+- **License**: MIT License. Uses a custom, MIT-licensed safe AST formula engine (`FormulaEngineAdapter`) rather than GPL-licensed spreadsheet engines.
+- **Voluntary Sponsorship**: Optional static external links to Buy Me a Coffee / Ko-fi are provided strictly as voluntary support with no quid pro quo or paid features.
+
+## Core Capabilities
+- **Bilingual Business Scenarios (`zh-TW` / `en-US`)**: Switching languages updates both the interface and the underlying business datasets and test cases.
+- **14 Core Whitelisted Excel Functions**: `SUM`, `IF`, `IFS`, `SUMIFS`, `COUNTIFS`, `VLOOKUP`, `INDEX`, `MATCH`, `LEFT`, `RIGHT`, `MID`, `TRIM`, `TEXT`, `CONCAT`.
+- **3-Layer AI Cost-Safe Diagnostics**:
+  1. Layer 1: Zero-cost local cache + deterministic static syntax & common Excel pitfall checks.
+  2. Layer 2: Cloudflare Worker `/api/diagnose` (free-tier Groq / Gemini Flash with 10s cooldown & daily cap).
+  3. Layer 3: Seamless fallback to built-in reference solutions and Excel version compatibility tips on HTTP 429 or timeout.
+- **Local-First Progress**: Progress and streaks are stored in browser `localStorage` with JSON export/import.
+
+## Routes
+- `/` — Interactive Excel formula drill workspace
+- `/privacy` — Privacy policy
+- `/terms` — Terms of use
+- `/support` — Support & FAQ
+
+## Documentation
+- Roadmap: `docs/ROADMAP.md`
+- System Specification: `docs/SYSTEM_SPEC.md`

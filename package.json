@@ -1,0 +1,28 @@
+{
+  "name": "fxdrill",
+  "version": "0.2.0",
+  "private": false,
+  "type": "module",
+  "description": "FxDrill — Free bilingual (zh-TW / en-US) Excel formula drill & diagnostics web app by lowkeylab.app.",
+  "homepage": "https://fxdrill.lowkeylab.app",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "node scripts/dev_server.mjs",
+    "build": "node scripts/build.mjs",
+    "validate:bank": "node scripts/validate_bank.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "verify": "node scripts/validate_bank.mjs && node --test tests/*.test.mjs && node scripts/build.mjs"
+  },
+  "keywords": [
+    "fxdrill",
+    "excel",
+    "formula",
+    "spreadsheet",
+    "bilingual",
+    "practice",
+    "diagnostics"
+  ]
+}
