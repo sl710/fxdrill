@@ -1,0 +1,86 @@
+name: FxDrill Deploy (Cloudflare Pages + Worker)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  deployments: write
+
+jobs:
+  build_and_verify:
+    name: Verify, Generate llms.txt & Build dist/
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Sync /llms.txt from SSOT
+        run: node scripts/generate_llms.mjs
+
+      - name: Validate question bank & compliance
+        run: node scripts/validate_bank.mjs
+
+      - name: Run all unit & worker tests
+        run: node --test tests/*.test.mjs
+
+      - name: Build production dist/ bundle
+        env:
+          FXDRILL_DIAGNOSE_API_URL: ${{ vars.FXDRILL_DIAGNOSE_API_URL || 'https://api.fxdrill.lowkeylab.app/api/diagnose' }}
+        run: node scripts/build.mjs
+
+      - name: Post-build secret & compliance scan on dist/
+        run: node scripts/validate_bank.mjs
+
+      - name: Upload dist/ artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: fxdrill-dist
+          path: dist/
+          retention-days: 3
+
+  deploy_worker:
+    name: Deploy fxdrill-api Worker
+    needs: build_and_verify
+    runs-on: ubuntu-latest
+    if: ${{ secrets.CLOUDFLARE_API_TOKEN != '' && secrets.CLOUDFLARE_ACCOUNT_ID != '' }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Deploy Cloudflare Worker (fxdrill-api)
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: worker
+          command: deploy
+
+  deploy_pages:
+    name: Deploy Cloudflare Pages (fxdrill.lowkeylab.app)
+    needs: [build_and_verify, deploy_worker]
+    runs-on: ubuntu-latest
+    if: ${{ !failure() && !cancelled() && secrets.CLOUDFLARE_API_TOKEN != '' && secrets.CLOUDFLARE_ACCOUNT_ID != '' }}
+
+    steps:
+      - name: Download verified dist/ artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: fxdrill-dist
+          path: dist/
+
+      - name: Deploy dist/ to Cloudflare Pages
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy dist --project-name=fxdrill --branch=main

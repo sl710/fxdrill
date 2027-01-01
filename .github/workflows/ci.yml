@@ -1,0 +1,36 @@
+name: FxDrill CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    name: Validate Bank, llms.txt, Tests & Build (Node 20)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Verify public/llms.txt matches SSOT
+        run: node scripts/generate_llms.mjs --check
+
+      - name: Validate question bank & compliance
+        run: node scripts/validate_bank.mjs
+
+      - name: Run all unit & worker tests
+        run: node --test tests/*.test.mjs
+
+      - name: Build static dist bundle
+        run: node scripts/build.mjs
+
+      - name: Post-build secret & compliance verification on dist/
+        run: node scripts/validate_bank.mjs

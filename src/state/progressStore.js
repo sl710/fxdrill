@@ -271,6 +271,54 @@ export class ProgressStore {
   }
 
   /**
+   * Read today's Layer 2 AI quota & 10-second cooldown state.
+   * @param {number} [dailyLimit]
+   * @param {number} [cooldownMs]
+   */
+  getAiQuotaStatus(
+    dailyLimit = APP_CONFIG.aiDiagnostics.dailyLimit,
+    cooldownMs = APP_CONFIG.aiDiagnostics.cooldownMs
+  ) {
+    const nowDate = this.now();
+    const nowMs = nowDate.getTime();
+    const todayKey = toLocalDateKey(nowDate);
+    const usage = this.state.aiUsage || { date: null, count: 0, lastRequestedAt: 0 };
+
+    const usedToday = usage.date === todayKey ? usage.count : 0;
+    const remainingToday = Math.max(0, dailyLimit - usedToday);
+    const elapsedSinceLast = usage.lastRequestedAt > 0 ? Math.max(0, nowMs - usage.lastRequestedAt) : cooldownMs;
+    const cooldownRemainingMs = Math.max(0, cooldownMs - elapsedSinceLast);
+
+    return {
+      date: todayKey,
+      usedToday,
+      remainingToday,
+      dailyLimit,
+      isDailyLimitReached: usedToday >= dailyLimit,
+      cooldownRemainingMs,
+      cooldownRemainingSec: Math.ceil(cooldownRemainingMs / 1000),
+    };
+  }
+
+  /**
+   * Record a Layer 2 AI diagnosis request against today's quota and start cooldown.
+   */
+  recordAiRequest() {
+    const nowDate = this.now();
+    const todayKey = toLocalDateKey(nowDate);
+    const prev = this.state.aiUsage || { date: null, count: 0, lastRequestedAt: 0 };
+    const nextCount = prev.date === todayKey ? prev.count + 1 : 1;
+
+    this.state.aiUsage = {
+      date: todayKey,
+      count: nextCount,
+      lastRequestedAt: nowDate.getTime(),
+    };
+    this._save();
+    return this.state.aiUsage;
+  }
+
+  /**
    * Export current progress as a formatted JSON string.
    * @returns {string}
    */

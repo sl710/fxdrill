@@ -1,0 +1,17 @@
+name = "fxdrill-api"
+main = "src/index.js"
+compatibility_date = "2026-01-01"
+workers_dev = false
+
+# Bind custom domain once the lowkeylab.app DNS zone is active on Cloudflare:
+routes = [
+  { pattern = "api.fxdrill.lowkeylab.app", custom_domain = true }
+]
+
+[vars]
+GROQ_MODEL = "llama-3.1-8b-instant"
+GEMINI_MODEL = "gemini-2.0-flash"
+
+# Secrets must NEVER be placed in this file.
+# Configure runtime secrets exclusively via Cloudflare Dashboard or Wrangler CLI:
+#   cd worker && npx wrangler secret put <provider-secret-name>

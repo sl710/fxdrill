@@ -6,23 +6,23 @@
 - **商業模式**：全免費開放，免登入、零金流。僅以靜態外連導向 Buy Me a Coffee / Ko-fi（純自願贊助、無對價關係）。
 - **已移除範圍**：買斷收費、Paywall、Lemon Squeezy License API、`Restore Purchase`、`/refund` 頁面。
 - **核心引擎**：獨立 `FormulaEngineAdapter` 介面 + MIT 授權解析器/安全 AST（禁用 HyperFormula），鎖定 14 個白名單函數。
-- **AI 防護**：Layer 1 本地快取與靜態規則 → Layer 2 Cloudflare Worker（免費層 Groq / Gemini + 冷卻與日上限）→ Layer 3 429 無縫降級預寫最佳解。
+- **AI 防護**：Layer 1 本地快取與靜態規則 → Layer 2 Cloudflare Worker（免費層 Groq / Gemini + 10 秒冷卻與每日 10 次上限）→ Layer 3 429/逾時/超額無縫降級預寫最佳解。
 - **法務頁面**：潔淨 URL `/privacy`、`/terms`、`/support`。
 
 ## V1 開發里程碑
 - [x] Phase 0：專案骨架、文件（`ROADMAP.md` / `SYSTEM_SPEC.md` / `SESSION_LOG.md`）
 - [x] Phase 1：`FormulaEngineAdapter` + Layer 1 靜態規則 + 3 道雙語種子題 + `scripts/validate_bank.mjs`
 - [x] Phase 2：前端 UI（桌面三欄式 / 手機公式積木）+ 頂部低調贊助連結 + `localStorage` 進度匯出匯入 + `/privacy`、`/terms`、`/support` 法務頁
-- [ ] Phase 3：Cloudflare Worker `/api/diagnose`（Groq / Gemini + 429 降級）
-- [ ] Phase 4：GitHub Actions（CI 驗證 → 生成 `/llms.txt` → 自動部署 Cloudflare Pages）+ 法務頁上線
+- [x] Phase 3：Cloudflare Worker `/api/diagnose`（嚴格 CORS、Groq → Gemini Flash 輪替、8s 逾時、誠信降級）+ 前端 10s 冷卻/日上限與三層標籤 UI + GitHub Actions CI
+- [x] Phase 4（程式碼與自動化就緒）：自動化 `/llms.txt` 生成與漂移檢查、正式環境 `DIAGNOSE_API_URL` 切換、Cloudflare Pages + Worker 自動部署 Workflow（`.github/workflows/deploy.yml`）、SEO/安全標頭輸出（`_headers`、`robots.txt`、`sitemap.xml`）與上線檢核清單（`docs/DEPLOY_CHECKLIST.md`）
+  - ⏳ 待人類操作（需雲端帳密）：推送 GitHub、注入 Cloudflare Worker Secrets（`GROQ_API_KEY` / `GEMINI_API_KEY`）、設定 GitHub Secrets（`CLOUDFLARE_API_TOKEN` / `CLOUDFLARE_ACCOUNT_ID`）並於 Cloudflare Pages 綁定 `fxdrill.lowkeylab.app`。
 
 ## 已知坑點與注意事項
-- **核心模組零依賴 ESM 設計**：`src/engine/`、`src/diagnostics/`、`src/data/`、`src/state/` 與 `src/router.js` 採零外部依賴原生 ESM，且不假設瀏覽器全域物件存在，確保 Node 20+ 可零編譯直接跑通 `validate_bank.mjs`、`node --test` 與 `scripts/build.mjs`。
-- **Node 路徑環境**：本機環境透過 `nvm` 安裝 Node（v26.15.1），非互動式 Shell 需確認 PATH 指向 Node 20+；`package.json` 已宣告 `"engines": { "node": ">=20" }`。
-- **惰性求值（Lazy Evaluation）**：`IF` 與 `IFS` 於 AST 層採惰性求值，避免未進入的分支提早觸發 `#DIV/0!` 或 `#VALUE!`。
-- **繁中全形標點陷阱**：Layer 1 規則與 Tokenizer 皆優先攔截全形標點並以 `certainty: "fact"` 回報。
-- **合規掃描嚴格比對**：`scripts/validate_bank.mjs` 會對 `src/`、`public/`、`index.html`、`package.json` 進行禁用字串與 `/refund` 路由掃描，連註解亦不可殘留禁用路由字面值。
-- **行動端窄螢幕排版**：390px 寬度下，頂部導覽列贊助連結收斂為純圖示（保留完整 `title` 與 `aria-label` 無對價說明）以維持單行高度；互動試算表採水平捲動容器（`.sheet-scroll`）確保 A–F 欄不破版。
+- **核心模組零依賴 ESM 設計**：全專案零外部 `npm` 依賴，Node 20+ 可直接執行驗證、測試、`/llms.txt` 生成與 `dist/` 靜態建置。
+- **`/llms.txt` 漂移防護**：每當新增題目或調整白名單設定時，須執行 `node scripts/generate_llms.mjs` 同步 `public/llms.txt`，否則 `validate_bank.mjs` 與 CI 會直接攔截。
+- **正式與預覽環境 API 切換**：`fxdrill.lowkeylab.app` 預設指向 `https://api.fxdrill.lowkeylab.app/api/diagnose`、`127.0.0.1` 指向 `http://127.0.0.1:8787/api/diagnose`、`*.pages.dev` 預覽網域未顯式注入時自動走 Layer 3 離線降級以避免誤耗正式額度。
+- **Worker 題目白名單同步**：`worker/src/index.js` 的 `ALLOWED_QUESTION_IDS` 須與 `QUESTION_BANK` 保持一致（由 `tests/worker.test.mjs` 自動斷言）。
+- **零洩漏與 CORS 守則**：`GROQ_API_KEY` / `GEMINI_API_KEY` 僅能於 Cloudflare Worker `env.*` 讀取，嚴禁出現在 `src/`、`dist/`、`public/`、`index.html`、`worker/wrangler.toml`。
 
 ## 下次開工唯一優先任務
-- **Phase 3**：建立 Cloudflare Worker `/api/diagnose`（整合免費層 Groq / Gemini Flash、前端 10 秒冷卻 + 每日次數上限控管，並於 HTTP 429 / 逾時 / 超額時無縫降級至 Layer 3 預寫最佳解與新舊版相容性提示，絕不紅字報錯或卡死）。
+- 依 `docs/DEPLOY_CHECKLIST.md` 完成首次 GitHub 推送與 Cloudflare Worker / Pages 憑證設定，驗證 `https://fxdrill.lowkeylab.app/` 與 `https://api.fxdrill.lowkeylab.app/api/diagnose` 正式上線；上線後即可進入 **V1.1 題庫擴充**（新增第 4–10 題涵蓋 `VLOOKUP`、`COUNTIFS`、`RIGHT`、`MID`、`SUM`）。

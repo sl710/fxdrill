@@ -17,6 +17,11 @@ export interface DiagnosisResult {
   certainty: CertaintyLevel;
   findings: DiagnosticFinding[];
   canEscalateToLayer2: boolean;
+  blockedByCooldown?: boolean;
+  cooldownRemainingSec?: number;
+  provider?: 'groq' | 'gemini';
+  model?: string;
+  disclaimer?: string;
   fallback?: {
     formula: string;
     explanation: string;

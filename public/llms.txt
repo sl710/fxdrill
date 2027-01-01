@@ -4,24 +4,31 @@
 
 ## Positioning
 - **100% Free & Open Access**: No login, no paywall, no subscription, no license key, and no payment processing inside the app.
-- **License**: MIT License. Uses a custom, MIT-licensed safe AST formula engine (`FormulaEngineAdapter`) rather than GPL-licensed spreadsheet engines.
-- **Voluntary Sponsorship**: Optional static external links to Buy Me a Coffee / Ko-fi are provided strictly as voluntary support with no quid pro quo or paid features.
+- **License**: MIT License. Uses a custom, MIT-licensed safe AST formula engine (`FormulaEngineAdapter`) with zero external dependencies.
+- **Voluntary Sponsorship**: Optional static external links to Buy Me a Coffee (https://buymeacoffee.com/lowkeylab) and Ko-fi (https://ko-fi.com/lowkeylab) are provided strictly as voluntary support with no quid pro quo (純自願贊助、無對價關係（全站功能皆免費開放）).
 
 ## Core Capabilities
-- **Bilingual Business Scenarios (`zh-TW` / `en-US`)**: Switching languages updates both the interface and the underlying business datasets and test cases.
+- **Bilingual Business Scenarios (`zh-TW` / `en-US`)**: Switching languages synchronously swaps the UI, workplace scenarios, spreadsheet datasets, and verification test cases.
 - **14 Core Whitelisted Excel Functions**: `SUM`, `IF`, `IFS`, `SUMIFS`, `COUNTIFS`, `VLOOKUP`, `INDEX`, `MATCH`, `LEFT`, `RIGHT`, `MID`, `TRIM`, `TEXT`, `CONCAT`.
-- **3-Layer AI Cost-Safe Diagnostics**:
-  1. Layer 1: Zero-cost local cache + deterministic static syntax & common Excel pitfall checks.
-  2. Layer 2: Cloudflare Worker `/api/diagnose` (free-tier Groq / Gemini Flash with 10s cooldown & daily cap).
-  3. Layer 3: Seamless fallback to built-in reference solutions and Excel version compatibility tips on HTTP 429 or timeout.
-- **Local-First Progress**: Progress and streaks are stored in browser `localStorage` with JSON export/import.
+- **3-Layer Cost-Safe Formula Diagnostics**:
+  1. **Layer 1 (Offline Rules & Local Cache)**: Zero-cost, zero-latency deterministic syntax & Excel pitfall rules distinguishing verified facts from hints.
+  2. **Layer 2 (Cloudflare Worker `/api/diagnose`)**: Free-tier Groq with automatic Gemini Flash failover, strict CORS whitelist, 8s timeout, 10s client cooldown, and 10 free requests/day cap.
+  3. **Layer 3 (Offline Reference Fallback)**: Seamless fallback to built-in reference solutions and Excel version compatibility notes on HTTP 429, timeout, offline state, or daily cap reached.
+- **Local-First Progress**: Solved drills, daily streaks, and bilingual drafts are stored strictly in browser `localStorage` (`fxdrill_progress_v1`) with JSON export/import.
 
-## Routes
-- `/` — Interactive Excel formula drill workspace
-- `/privacy` — Privacy policy
-- `/terms` — Terms of use
-- `/support` — Support & FAQ
+## Seed Question Bank (3 Bilingual Drills)
+- `q001-sumifs-revenue` (beginner | SUMIFS): Multi-Criteria Qualified Invoice Revenue / 多條件門市團購營收彙總
+- `q002-index-match-lookup` (intermediate | INDEX, MATCH): Left Lookup: Match Part Code to Supplier / 反向查表：依商品編號找出左側供應商
+- `q003-text-cleaning-ifs` (intermediate | TRIM, LEFT, IFS, TEXT, CONCAT): CRM Account Code Cleanup & ARR Tier Tagging / 髒資料清理與業績分級標籤自動生成
+
+## Clean Routes
+- `https://fxdrill.lowkeylab.app/` — Interactive Excel formula drill workspace
+- `https://fxdrill.lowkeylab.app/privacy` — Privacy policy
+- `https://fxdrill.lowkeylab.app/terms` — Terms of use
+- `https://fxdrill.lowkeylab.app/support` — Support & FAQ
+- `https://fxdrill.lowkeylab.app/llms.txt` — Machine-readable project summary
 
 ## Documentation
-- Roadmap: `docs/ROADMAP.md`
+- Roadmap (SSOT): `docs/ROADMAP.md`
 - System Specification: `docs/SYSTEM_SPEC.md`
+- Deployment Checklist: `docs/DEPLOY_CHECKLIST.md`

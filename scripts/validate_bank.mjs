@@ -21,6 +21,7 @@ import { QUESTION_BANK } from '../src/data/questions/index.js';
 import { LEGAL_PAGES } from '../src/data/legalPages.js';
 import { APP_CONFIG } from '../src/config/appConfig.js';
 import { resolveRoute } from '../src/router.js';
+import { generateLlmsContent } from './generate_llms.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -35,6 +36,13 @@ const FORBIDDEN_PATTERNS = [
   { label: 'Forbidden payment flow "Restore Purchase"', regex: /Restore\s+Purchase/i },
   { label: 'Forbidden payment vendor "Lemon Squeezy"', regex: /lemon\s*squeezy/i },
   { label: 'Forbidden route "/refund"', regex: /['"`]\/refund(?:\/|['"`])/i },
+];
+
+const FORBIDDEN_SECRET_PATTERNS = [
+  { label: 'Secret identifier "GROQ_API_KEY"', regex: /\bGROQ_API_KEY\b/ },
+  { label: 'Secret identifier "GEMINI_API_KEY"', regex: /\bGEMINI_API_KEY\b/ },
+  { label: 'Plaintext Groq key prefix "gsk_"', regex: /\bgsk_[A-Za-z0-9]{10,}\b/ },
+  { label: 'Plaintext Google API key prefix "AIzaSy"', regex: /\bAIzaSy[A-Za-z0-9_-]{10,}\b/ },
 ];
 
 const errors = [];
@@ -89,6 +97,41 @@ function runComplianceScan() {
         fail(`Compliance violation in ${rel}: detected ${rule.label}`);
       }
     }
+    for (const secretRule of FORBIDDEN_SECRET_PATTERNS) {
+      if (secretRule.regex.test(content)) {
+        fail(`Secret leakage violation in ${rel}: detected ${secretRule.label}`);
+      }
+    }
+  }
+
+  // Also scan dist/ (when built) and worker/wrangler.toml for secret leaks
+  const secretScanExtras = [
+    path.join(ROOT_DIR, 'dist'),
+    path.join(ROOT_DIR, 'worker', 'wrangler.toml'),
+  ];
+  for (const extraTarget of secretScanExtras) {
+    if (!fs.existsSync(extraTarget)) continue;
+    const extraFiles = fs.statSync(extraTarget).isDirectory()
+      ? collectFiles(extraTarget)
+      : [extraTarget];
+    for (const file of extraFiles) {
+      const content = fs.readFileSync(file, 'utf8');
+      const rel = path.relative(ROOT_DIR, file);
+      for (const secretRule of FORBIDDEN_SECRET_PATTERNS) {
+        if (secretRule.regex.test(content)) {
+          fail(`Secret leakage violation in ${rel}: detected ${secretRule.label}`);
+        }
+      }
+    }
+  }
+
+  // Ensure Cloudflare Worker never uses wildcard CORS '*'
+  const workerEntry = path.join(ROOT_DIR, 'worker', 'src', 'index.js');
+  if (fs.existsSync(workerEntry)) {
+    const workerSrc = fs.readFileSync(workerEntry, 'utf8');
+    if (/['"]Access-Control-Allow-Origin['"]\s*:\s*['"]\*['"]/.test(workerSrc)) {
+      fail('Security violation in worker/src/index.js: wildcard CORS "*" is strictly forbidden');
+    }
   }
 
   // Verify package.json name, license & engines.node
@@ -129,7 +172,7 @@ function runComplianceScan() {
     fail('en-US sponsorship disclosure must explicitly state voluntary & no quid pro quo');
   }
 
-  // Verify public/llms.txt mentions FxDrill
+  // Verify public/llms.txt exists, mentions FxDrill, and matches SSOT generator
   const llmsPath = path.join(ROOT_DIR, 'public', 'llms.txt');
   if (!fs.existsSync(llmsPath)) {
     fail('Missing public/llms.txt');
@@ -137,6 +180,10 @@ function runComplianceScan() {
     const llms = fs.readFileSync(llmsPath, 'utf8');
     if (!llms.includes('FxDrill') || !llms.includes('fxdrill.lowkeylab.app')) {
       fail('public/llms.txt must reference FxDrill and fxdrill.lowkeylab.app');
+    }
+    const expectedLlms = generateLlmsContent();
+    if (llms !== expectedLlms) {
+      fail('public/llms.txt is out of sync with generate_llms.mjs. Run: node scripts/generate_llms.mjs');
     }
   }
 }

@@ -1,6 +1,11 @@
 import { APP_CONFIG } from '../config/appConfig.js';
 import { createDefaultFormulaEngine, WHITELISTED_FUNCTIONS } from '../engine/index.js';
-import { DiagnosisCache, diagnoseLayer1, buildLayer3Fallback } from '../diagnostics/index.js';
+import {
+  DiagnosisCache,
+  diagnoseLayer1,
+  buildLayer3Fallback,
+  requestLayer2Diagnosis,
+} from '../diagnostics/index.js';
 import { QUESTION_BANK, getQuestionById } from '../data/questions/index.js';
 import { LEGAL_PAGES } from '../data/legalPages.js';
 import { UI_STRINGS } from '../i18n/uiStrings.js';
@@ -70,7 +75,59 @@ export function mountFxDrillApp(rootEl) {
     backupNotice: null, // { type: 'success' | 'error', text: string }
     copiedKey: null,
     lastRun: null, // { questionId, locale, formula, evalPrimary, suite, diagnosis }
+    aiLoading: false,
+    aiResult: null, // { questionId, locale, result: DiagnosisResult }
+    cooldownTimerId: null,
   };
+
+  function syncCooldownTimer() {
+    if (typeof window === 'undefined') return;
+    const quota = store.getAiQuotaStatus();
+    if (quota.cooldownRemainingMs > 0 && !uiState.cooldownTimerId) {
+      uiState.cooldownTimerId = window.setInterval(() => {
+        const nextQuota = store.getAiQuotaStatus();
+        if (nextQuota.cooldownRemainingMs <= 0) {
+          window.clearInterval(uiState.cooldownTimerId);
+          uiState.cooldownTimerId = null;
+        }
+        render();
+      }, 1000);
+    }
+  }
+
+  async function triggerAiDiagnosis() {
+    if (uiState.aiLoading) return;
+    const q = getActiveQuestion();
+    const locale = getLocale();
+    const formula = uiState.formulaText;
+
+    // Ensure Layer 1 & test evaluation have run at least once for current formula
+    if (!uiState.lastRun || uiState.lastRun.formula !== formula || uiState.lastRun.questionId !== q.id) {
+      runEvaluation();
+    }
+
+    uiState.aiLoading = true;
+    render();
+
+    const result = await requestLayer2Diagnosis({
+      question: q,
+      locale,
+      formula,
+      testSuiteResult: uiState.lastRun?.suite ?? null,
+      progressStore: store,
+      cache: diagCache,
+    });
+
+    uiState.aiLoading = false;
+    if (!result.blockedByCooldown) {
+      uiState.aiResult = { questionId: q.id, locale, result };
+      if (result.layer === 3) {
+        uiState.showFallback = true;
+      }
+    }
+    syncCooldownTimer();
+    render();
+  }
 
   function getLocale() {
     return store.getState().locale;
@@ -296,6 +353,21 @@ export function mountFxDrillApp(rootEl) {
         ? uiState.lastRun
         : null;
 
+    const activeAiResult =
+      uiState.aiResult && uiState.aiResult.questionId === q.id && uiState.aiResult.locale === locale
+        ? uiState.aiResult.result
+        : null;
+
+    const aiQuota = store.getAiQuotaStatus();
+    const aiDisabled = uiState.aiLoading || aiQuota.cooldownRemainingSec > 0 || !uiState.formulaText.trim();
+    const aiButtonText = uiState.aiLoading
+      ? s.aiDiagnosingBtn
+      : aiQuota.cooldownRemainingSec > 0
+        ? s.aiCooldownBtn(aiQuota.cooldownRemainingSec)
+        : aiQuota.isDailyLimitReached
+          ? s.aiQuotaExhaustedBtn
+          : s.aiDiagnoseBtn;
+
     // Column 1: Question list & 14-function whitelist
     const questionItemsHtml = QUESTION_BANK.map((item) => {
       const itemLoc = item.locales[locale];
@@ -403,11 +475,11 @@ export function mountFxDrillApp(rootEl) {
 
       if (findingsHtml || escalateHint) {
         diagnosticsHtml = `
-          <section class="panel-card">
+          <section class="panel-card layer1-card">
             <div class="panel-header-row">
               <h3 class="panel-title">${escapeHtml(s.diagnosticsTitle)}</h3>
               <div class="diag-badges">
-                <span class="layer-badge">${escapeHtml(s.layer1Badge)}</span>
+                <span class="layer-badge layer-1">${escapeHtml(s.layer1Badge)}</span>
                 ${diag.fromCache ? `<span class="cache-badge">${escapeHtml(s.cachedBadge)}</span>` : ''}
               </div>
             </div>
@@ -416,6 +488,28 @@ export function mountFxDrillApp(rootEl) {
           </section>
         `;
       }
+    }
+
+    // Layer 2 AI Diagnosis Card (distinct violet badge + honest AI disclaimer)
+    let layer2CardHtml = '';
+    if (activeAiResult && activeAiResult.layer === 2 && activeAiResult.findings.length > 0) {
+      const f = activeAiResult.findings[0];
+      const providerTag = activeAiResult.provider ? activeAiResult.provider.toUpperCase() : 'AI';
+      layer2CardHtml = `
+        <section class="panel-card layer2-card">
+          <div class="panel-header-row">
+            <div class="diag-badges">
+              <span class="layer-badge layer-2">${escapeHtml(s.layer2Badge)}</span>
+              <span class="cert-badge cert-ai">${escapeHtml(s.certaintyAi)} · ${escapeHtml(providerTag)}</span>
+              ${activeAiResult.fromCache ? `<span class="cache-badge">${escapeHtml(s.cachedBadge)}</span>` : ''}
+            </div>
+          </div>
+          <h4 class="finding-title">${escapeHtml(f.title)}</h4>
+          <p class="finding-msg">${escapeHtml(f.message)}</p>
+          ${f.suggestion ? `<p class="finding-suggestion">${escapeHtml(f.suggestion)}</p>` : ''}
+          <p class="ai-disclaimer">${escapeHtml(activeAiResult.disclaimer || s.aiDisclaimerDefault)}</p>
+        </section>
+      `;
     }
 
     // Solved celebration card (includes static voluntary sponsorship link!)
@@ -442,21 +536,29 @@ export function mountFxDrillApp(rootEl) {
       `;
     }
 
-    // Layer 3 Reference Solution & Excel Version Compatibility card
+    // Layer 3 Offline Reference Solution & Excel Version Compatibility card
     let fallbackCardHtml = '';
-    if (uiState.showFallback || activeRun?.passed) {
-      const l3 = buildLayer3Fallback({
-        question: q,
-        locale,
-        reason: activeRun?.passed ? 'manual' : 'rate_limited',
-      });
+    const autoLayer3 = activeAiResult && activeAiResult.layer === 3 ? activeAiResult : null;
+    if (uiState.showFallback || activeRun?.passed || autoLayer3) {
+      const l3 =
+        autoLayer3 ||
+        buildLayer3Fallback({
+          question: q,
+          locale,
+          reason: activeRun?.passed ? 'manual' : 'manual',
+        });
       const altFormulas = loc.referenceSolution.alternativeFormulas || [];
+      const fallbackBannerMsg = l3.findings?.[0]?.message || '';
       fallbackCardHtml = `
         <section class="panel-card fallback-card">
           <div class="panel-header-row">
             <h3 class="panel-title">${escapeHtml(s.refFormulaLabel)}</h3>
-            <span class="layer-badge layer-3">${escapeHtml(s.layer3Badge)}</span>
+            <div class="diag-badges">
+              <span class="layer-badge layer-3">${escapeHtml(s.layer3Badge)}</span>
+              ${autoLayer3 ? `<span class="cert-badge cert-fallback">${escapeHtml(s.certaintyFallback)}</span>` : ''}
+            </div>
           </div>
+          ${fallbackBannerMsg ? `<p class="fallback-reason-note">${escapeHtml(fallbackBannerMsg)}</p>` : ''}
           <div class="code-box">
             <code>${escapeHtml(l3.fallback.formula)}</code>
             <button type="button" class="copy-mini-btn" data-action="copy-formula" data-copy-key="main" data-formula="${escapeHtml(l3.fallback.formula)}">
@@ -595,6 +697,14 @@ export function mountFxDrillApp(rootEl) {
               >
                 💡 ${escapeHtml(uiState.revealedHints === 0 ? s.hintBtn : s.nextHintBtn)}
               </button>
+              <button
+                type="button"
+                class="btn-ai"
+                data-action="request-ai"
+                ${aiDisabled ? 'disabled' : ''}
+              >
+                🤖 ${escapeHtml(aiButtonText)}
+              </button>
               <button type="button" class="btn-secondary" data-action="toggle-fallback">
                 📘 ${escapeHtml(s.fallbackBtn)}
               </button>
@@ -602,10 +712,11 @@ export function mountFxDrillApp(rootEl) {
                 🧩 ${escapeHtml(s.mobileBlocksTitle)}
               </button>
             </div>
+            <p class="ai-quota-meta">${escapeHtml(s.aiQuotaLabel(aiQuota.remainingToday, aiQuota.dailyLimit))}</p>
           </div>
         </section>
 
-        <!-- Column 3: Verification, Layer 1 Diagnostics & Layer 3 Fallback -->
+        <!-- Column 3: Verification, Layer 1 Diagnostics, Layer 2 AI & Layer 3 Fallback -->
         <aside class="col-right" aria-label="${escapeHtml(s.resultsTitle)}">
           ${solvedCardHtml}
 
@@ -615,6 +726,7 @@ export function mountFxDrillApp(rootEl) {
           </section>
 
           ${diagnosticsHtml}
+          ${layer2CardHtml}
           ${revealedHintsHtml}
           ${fallbackCardHtml}
         </aside>
@@ -679,6 +791,11 @@ export function mountFxDrillApp(rootEl) {
       input.addEventListener('input', (e) => {
         uiState.formulaText = e.target.value;
         store.setDraft(uiState.activeQuestionId, getLocale(), uiState.formulaText);
+        const aiBtn = rootEl.querySelector('[data-action="request-ai"]');
+        if (aiBtn instanceof HTMLButtonElement) {
+          const quota = store.getAiQuotaStatus();
+          aiBtn.disabled = uiState.aiLoading || quota.cooldownRemainingSec > 0 || !uiState.formulaText.trim();
+        }
       });
     }
 
@@ -778,6 +895,11 @@ export function mountFxDrillApp(rootEl) {
     if (action === 'toggle-fallback') {
       uiState.showFallback = !uiState.showFallback;
       render();
+      return;
+    }
+
+    if (action === 'request-ai') {
+      triggerAiDiagnosis();
       return;
     }
 
