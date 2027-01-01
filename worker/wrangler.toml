@@ -10,7 +10,7 @@ routes = [
 
 [vars]
 GROQ_MODEL = "openai/gpt-oss-120b"
-GEMINI_MODEL = "gemini-2.0-flash"
+GEMINI_MODEL = "gemini-2.5-flash"
 
 # Secrets must NEVER be placed in this file.
 # Configure runtime secrets exclusively via Cloudflare Dashboard or Wrangler CLI:

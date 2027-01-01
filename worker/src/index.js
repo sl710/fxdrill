@@ -31,7 +31,7 @@ export const WORKER_LIMITS = Object.freeze({
 });
 
 const DEFAULT_GROQ_MODEL = 'openai/gpt-oss-120b';
-const DEFAULT_GEMINI_MODEL = 'gemini-2.0-flash';
+const DEFAULT_GEMINI_MODEL = 'gemini-2.5-flash';
 
 /**
  * Build strict CORS headers for an allowed origin. Never returns '*'.
