@@ -6,6 +6,10 @@ import { q005VlookupExact } from './q005-vlookup-exact.js';
 import { q006MidRightSku } from './q006-mid-right-sku.js';
 import { q007SumIfBonus } from './q007-sum-if-bonus.js';
 import { q008IndexMatch2way } from './q008-index-match-2way.js';
+import { q009IferrorVlookup } from './q009-iferror-vlookup.js';
+import { q010XlookupReverse } from './q010-xlookup-reverse.js';
+import { q011IferrorDivMargin } from './q011-iferror-div-margin.js';
+import { q012XlookupIferrorCombo } from './q012-xlookup-iferror-combo.js';
 
 export const QUESTION_BANK = Object.freeze([
   q001SumifsRevenue,
@@ -16,6 +20,10 @@ export const QUESTION_BANK = Object.freeze([
   q006MidRightSku,
   q007SumIfBonus,
   q008IndexMatch2way,
+  q009IferrorVlookup,
+  q010XlookupReverse,
+  q011IferrorDivMargin,
+  q012XlookupIferrorCombo,
 ]);
 
 /**

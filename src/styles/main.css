@@ -236,7 +236,11 @@ code {
   color: var(--text-primary);
 }
 
-/* ---------- Left Column: Question List ---------- */
+/* ---------- Left Column: Question List & Difficulty Filters ---------- */
+.mobile-q-toggle {
+  display: none;
+}
+
 .progress-text {
   font-size: 12px;
   color: var(--text-muted);
@@ -248,7 +252,7 @@ code {
   background: var(--bg-sheet-header);
   border-radius: 999px;
   overflow: hidden;
-  margin-bottom: 12px;
+  margin-bottom: 10px;
 }
 
 .progress-fill {
@@ -258,10 +262,50 @@ code {
   transition: width 0.25s ease;
 }
 
+.q-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-bottom: 10px;
+}
+
+.q-filter-pill {
+  appearance: none;
+  border: 1px solid var(--border);
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s, color 0.15s;
+}
+
+.q-filter-pill:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: #fff;
+}
+
+.q-filter-pill.is-active {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #fff;
+}
+
+.q-filter-empty {
+  margin: 6px 0;
+  text-align: center;
+}
+
 .q-list {
   display: flex;
   flex-direction: column;
   gap: 8px;
+  max-height: min(62vh, 540px);
+  overflow-y: auto;
+  padding-right: 2px;
 }
 
 .q-item {
@@ -273,6 +317,10 @@ code {
   padding: 10px 11px;
   cursor: pointer;
   transition: border-color 0.15s, background 0.15s;
+}
+
+.q-item.is-solved {
+  border-color: rgba(21, 128, 61, 0.32);
 }
 
 .q-item:hover {
@@ -330,10 +378,12 @@ code {
   width: 18px;
   height: 18px;
   border-radius: 999px;
-  background: var(--pass);
-  color: #fff;
+  background: var(--pass-bg);
+  border: 1px solid var(--pass-border);
+  color: var(--pass);
   font-size: 11px;
   font-weight: 700;
+  flex-shrink: 0;
 }
 
 .q-item-title {
@@ -683,8 +733,13 @@ code {
   color: #fff;
 }
 
-.btn-primary:hover {
+.btn-primary:hover:not(:disabled) {
   background: var(--accent-hover);
+}
+
+.btn-primary:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 .btn-secondary {
@@ -729,6 +784,28 @@ code {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+}
+
+.editor-nav-row {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.editor-nav-pos {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.nav-step-btn {
+  padding: 6px 12px;
+  font-size: 12.5px;
 }
 
 /* Mobile Formula Blocks Tray (hidden on desktop unless toggled; ALWAYS visible < 768px) */
@@ -1095,9 +1172,15 @@ code {
   color: var(--pass);
 }
 
-.solved-next-btn {
-  width: 100%;
+.solved-nav-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
   margin-bottom: 12px;
+}
+
+.solved-nav-btn {
+  width: 100%;
 }
 
 .solved-sponsor-box {
@@ -1383,6 +1466,7 @@ code {
   .q-list {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    max-height: 260px;
   }
 
   .whitelist-card {
@@ -1437,29 +1521,121 @@ code {
     padding: 12px 13px;
   }
 
-  /* Compact horizontal question switcher on mobile so Scenario + Table + Formula Editor stay high up */
+  /* Mobile (< 768px) expandable question drawer replacing horizontal scroll strip */
+  .q-bank-card {
+    padding: 8px 11px;
+  }
+
+  .mobile-q-toggle {
+    appearance: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    width: 100%;
+    min-height: 40px;
+    padding: 4px 2px;
+    border: none;
+    background: transparent;
+    color: var(--text-primary);
+    text-align: left;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+
+  .mobile-q-toggle-main {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+    flex: 1;
+  }
+
+  .mobile-q-pos {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--accent);
+    background: var(--accent-soft);
+    padding: 2px 7px;
+    border-radius: 999px;
+    flex-shrink: 0;
+  }
+
+  .mobile-q-sep {
+    color: var(--text-muted);
+    flex-shrink: 0;
+  }
+
+  .mobile-q-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text-primary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .mobile-q-check {
+    margin-left: 2px;
+  }
+
+  .mobile-q-toggle-meta {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .mobile-q-progress {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-muted);
+    background: var(--bg-subtle);
+    border: 1px solid var(--border);
+    padding: 2px 6px;
+    border-radius: 999px;
+  }
+
+  .mobile-q-chevron {
+    font-size: 11px;
+    color: var(--accent);
+    font-weight: 700;
+  }
+
+  .q-bank-body {
+    display: none;
+    margin-top: 8px;
+    padding-top: 10px;
+    border-top: 1px solid var(--border);
+  }
+
+  .q-bank-body.is-mobile-open {
+    display: block;
+  }
+
+  .q-bank-desktop-head {
+    display: none;
+  }
+
   .q-list {
     display: flex;
-    flex-direction: row;
-    overflow-x: auto;
-    gap: 8px;
-    padding-bottom: 2px;
+    flex-direction: column;
+    max-height: 52vh;
+    overflow-y: auto;
+    gap: 7px;
+    padding-right: 2px;
     -webkit-overflow-scrolling: touch;
   }
 
   .q-item {
-    flex: 0 0 auto;
-    width: 215px;
-    padding: 8px 10px;
+    width: 100%;
+    padding: 9px 10px;
   }
 
   .q-item-title {
     font-size: 12.5px;
     margin-bottom: 0;
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
   }
 
   .q-item-fns {

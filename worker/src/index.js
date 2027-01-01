@@ -23,6 +23,10 @@ export const ALLOWED_QUESTION_IDS = Object.freeze([
   'q006-mid-right-sku',
   'q007-sum-if-bonus',
   'q008-index-match-2way',
+  'q009-iferror-vlookup',
+  'q010-xlookup-reverse',
+  'q011-iferror-div-margin',
+  'q012-xlookup-iferror-combo',
 ]);
 
 const ALLOWED_QUESTION_SET = new Set(ALLOWED_QUESTION_IDS);

@@ -64,6 +64,8 @@ export function mountFxDrillApp(rootEl) {
   const uiState = {
     route: resolveRoute(typeof window !== 'undefined' ? window.location.pathname : '/'),
     activeQuestionId: QUESTION_BANK[0].id,
+    difficultyFilter: 'all', // 'all' | 'beginner' | 'intermediate' | 'advanced'
+    mobileDrawerOpen: false,
     formulaText: '',
     revealedHints: 0,
     showFallback: false,
@@ -136,6 +138,20 @@ export function mountFxDrillApp(rootEl) {
 
   function getActiveQuestion() {
     return getQuestionById(uiState.activeQuestionId) || QUESTION_BANK[0];
+  }
+
+  function selectQuestionById(qid) {
+    if (!qid || !getQuestionById(qid)) return;
+    const changed = qid !== uiState.activeQuestionId;
+    uiState.activeQuestionId = qid;
+    uiState.mobileDrawerOpen = false;
+    if (changed) {
+      uiState.revealedHints = 0;
+      uiState.showFallback = false;
+      uiState.lastRun = null;
+      syncDraftForActiveQuestion();
+    }
+    render();
   }
 
   function syncDraftForActiveQuestion() {
@@ -344,6 +360,13 @@ export function mountFxDrillApp(rootEl) {
     const solvedMap = store.getState().solved;
     const solvedCount = QUESTION_BANK.filter((item) => Boolean(solvedMap[item.id])).length;
     const progressPct = Math.round((solvedCount / QUESTION_BANK.length) * 100);
+    const currIdx = Math.max(
+      0,
+      QUESTION_BANK.findIndex((item) => item.id === q.id)
+    );
+    const prevQuestion = currIdx > 0 ? QUESTION_BANK[currIdx - 1] : null;
+    const nextQuestion = currIdx < QUESTION_BANK.length - 1 ? QUESTION_BANK[currIdx + 1] : null;
+    const isActiveSolved = Boolean(solvedMap[q.id]);
 
     const activeRun =
       uiState.lastRun && uiState.lastRun.questionId === q.id && uiState.lastRun.locale === locale
@@ -365,30 +388,58 @@ export function mountFxDrillApp(rootEl) {
           ? s.aiQuotaExhaustedBtn
           : s.aiDiagnoseBtn;
 
-    // Column 1: Question list & 14-function whitelist
-    const questionItemsHtml = QUESTION_BANK.map((item) => {
-      const itemLoc = item.locales[locale];
-      const isActive = item.id === q.id;
-      const isSolved = Boolean(solvedMap[item.id]);
-      return `
-        <button
-          type="button"
-          class="q-item${isActive ? ' is-active' : ''}${isSolved ? ' is-solved' : ''}"
-          data-action="select-question"
-          data-qid="${escapeHtml(item.id)}"
-        >
-          <div class="q-item-top">
-            <span class="q-order">#${String(item.order).padStart(2, '0')}</span>
-            <span class="q-diff q-diff-${item.difficulty}">${escapeHtml(s.difficulty[item.difficulty])}</span>
-            ${isSolved ? '<span class="q-check" aria-label="Solved">✓</span>' : ''}
-          </div>
-          <div class="q-item-title">${escapeHtml(itemLoc.title)}</div>
-          <div class="q-item-fns">
-            ${item.requiredFunctions.map((fn) => `<code>${escapeHtml(fn)}</code>`).join('')}
-          </div>
-        </button>
-      `;
-    }).join('');
+    // Column 1: Difficulty filter pills + filtered question list
+    const filterKeys = ['all', 'beginner', 'intermediate', 'advanced'];
+    const filterPillsHtml = filterKeys
+      .map((key) => {
+        const isFilterActive = uiState.difficultyFilter === key;
+        return `
+          <button
+            type="button"
+            class="q-filter-pill${isFilterActive ? ' is-active' : ''}"
+            data-action="set-difficulty-filter"
+            data-filter="${key}"
+            aria-pressed="${isFilterActive ? 'true' : 'false'}"
+          >
+            ${escapeHtml(s.difficultyFilters[key])}
+          </button>
+        `;
+      })
+      .join('');
+
+    const filteredQuestions =
+      uiState.difficultyFilter === 'all'
+        ? QUESTION_BANK
+        : QUESTION_BANK.filter((item) => item.difficulty === uiState.difficultyFilter);
+
+    const questionItemsHtml =
+      filteredQuestions.length > 0
+        ? filteredQuestions
+            .map((item) => {
+              const itemLoc = item.locales[locale];
+              const isActive = item.id === q.id;
+              const isSolved = Boolean(solvedMap[item.id]);
+              return `
+                <button
+                  type="button"
+                  class="q-item${isActive ? ' is-active' : ''}${isSolved ? ' is-solved' : ''}"
+                  data-action="select-question"
+                  data-qid="${escapeHtml(item.id)}"
+                >
+                  <div class="q-item-top">
+                    <span class="q-order">#${String(item.order).padStart(2, '0')}</span>
+                    <span class="q-diff q-diff-${item.difficulty}">${escapeHtml(s.difficulty[item.difficulty])}</span>
+                    ${isSolved ? `<span class="q-check" aria-label="${escapeHtml(s.solvedBadgeAria)}">✓</span>` : ''}
+                  </div>
+                  <div class="q-item-title">${escapeHtml(itemLoc.title)}</div>
+                  <div class="q-item-fns">
+                    ${item.requiredFunctions.map((fn) => `<code>${escapeHtml(fn)}</code>`).join('')}
+                  </div>
+                </button>
+              `;
+            })
+            .join('')
+        : `<p class="muted-empty q-filter-empty">${escapeHtml(s.filterEmpty)}</p>`;
 
     // Mobile formula blocks
     const blocksHtml = loc.formulaBlocks
@@ -509,22 +560,35 @@ export function mountFxDrillApp(rootEl) {
       `;
     }
 
-    // Solved celebration card (includes static voluntary sponsorship link!)
+    // Solved celebration card (includes prev/next nav + static voluntary sponsorship link)
     let solvedCardHtml = '';
     if (activeRun?.passed) {
-      const currIdx = QUESTION_BANK.findIndex((item) => item.id === q.id);
-      const nextQuestion = QUESTION_BANK[(currIdx + 1) % QUESTION_BANK.length];
       solvedCardHtml = `
         <section class="panel-card solved-card">
           <div class="solved-header">
             <span class="solved-icon" aria-hidden="true">🎉</span>
             <h3>${escapeHtml(s.solvedCardTitle)}</h3>
           </div>
-          ${
-            nextQuestion && nextQuestion.id !== q.id
-              ? `<button type="button" class="btn-primary solved-next-btn" data-action="select-question" data-qid="${escapeHtml(nextQuestion.id)}">${escapeHtml(s.solvedCardNextBtn)} →</button>`
-              : ''
-          }
+          <div class="solved-nav-row">
+            <button
+              type="button"
+              class="btn-secondary solved-nav-btn"
+              data-action="select-question"
+              data-qid="${prevQuestion ? escapeHtml(prevQuestion.id) : ''}"
+              ${prevQuestion ? '' : 'disabled'}
+            >
+              ${escapeHtml(s.prevQuestionBtn)}
+            </button>
+            <button
+              type="button"
+              class="btn-primary solved-nav-btn"
+              data-action="select-question"
+              data-qid="${nextQuestion ? escapeHtml(nextQuestion.id) : ''}"
+              ${nextQuestion ? '' : 'disabled'}
+            >
+              ${escapeHtml(s.nextQuestionBtn)}
+            </button>
+          </div>
           <div class="solved-sponsor-box">
             <p class="solved-sponsor-lead">${escapeHtml(s.solvedCardSponsorLead)}</p>
             ${renderSponsorLinks(locale, 'full')}
@@ -608,15 +672,40 @@ export function mountFxDrillApp(rootEl) {
       <main class="workspace-grid">
         <!-- Column 1: Question Bank & Progress -->
         <aside class="col-left" aria-label="${escapeHtml(s.questionListTitle)}">
-          <div class="panel-card">
-            <div class="panel-header-row">
-              <h2 class="panel-title">${escapeHtml(s.questionListTitle)}</h2>
-              <span class="progress-text">${escapeHtml(s.solvedCounter(solvedCount, QUESTION_BANK.length))}</span>
+          <div class="panel-card q-bank-card">
+            <button
+              type="button"
+              class="mobile-q-toggle${uiState.mobileDrawerOpen ? ' is-open' : ''}"
+              data-action="toggle-mobile-drawer"
+              aria-expanded="${uiState.mobileDrawerOpen ? 'true' : 'false'}"
+              aria-controls="fx-q-bank-body"
+              aria-label="${escapeHtml(s.mobileDrawerAria(uiState.mobileDrawerOpen))}"
+            >
+              <span class="mobile-q-toggle-main">
+                <span class="mobile-q-pos">${escapeHtml(s.questionPosition(currIdx + 1, QUESTION_BANK.length))}</span>
+                <span class="mobile-q-sep" aria-hidden="true">・</span>
+                <span class="mobile-q-title">${escapeHtml(loc.title)}</span>
+                ${isActiveSolved ? `<span class="q-check mobile-q-check" aria-label="${escapeHtml(s.solvedBadgeAria)}">✓</span>` : ''}
+              </span>
+              <span class="mobile-q-toggle-meta">
+                <span class="mobile-q-progress">${escapeHtml(s.solvedCounter(solvedCount, QUESTION_BANK.length))}</span>
+                <span class="mobile-q-chevron" aria-hidden="true">${uiState.mobileDrawerOpen ? '▲' : '▼'}</span>
+              </span>
+            </button>
+
+            <div id="fx-q-bank-body" class="q-bank-body${uiState.mobileDrawerOpen ? ' is-mobile-open' : ''}">
+              <div class="panel-header-row q-bank-desktop-head">
+                <h2 class="panel-title">${escapeHtml(s.questionListTitle)}</h2>
+                <span class="progress-text">${escapeHtml(s.solvedCounter(solvedCount, QUESTION_BANK.length))}</span>
+              </div>
+              <div class="progress-track" role="progressbar" aria-valuenow="${progressPct}" aria-valuemin="0" aria-valuemax="100">
+                <div class="progress-fill" style="width:${progressPct}%"></div>
+              </div>
+              <div class="q-filter-bar" role="group" aria-label="${escapeHtml(s.filterAriaLabel)}">
+                ${filterPillsHtml}
+              </div>
+              <div class="q-list">${questionItemsHtml}</div>
             </div>
-            <div class="progress-track" role="progressbar" aria-valuenow="${progressPct}" aria-valuemin="0" aria-valuemax="100">
-              <div class="progress-fill" style="width:${progressPct}%"></div>
-            </div>
-            <div class="q-list">${questionItemsHtml}</div>
           </div>
 
           <div class="panel-card whitelist-card">
@@ -718,6 +807,28 @@ export function mountFxDrillApp(rootEl) {
                 <span class="mobile-blocks-sub">${escapeHtml(s.mobileBlocksSub)}</span>
               </div>
               <div class="mobile-blocks-list">${blocksHtml}</div>
+            </div>
+
+            <div class="editor-nav-row" aria-label="Question navigation">
+              <button
+                type="button"
+                class="btn-secondary nav-step-btn"
+                data-action="select-question"
+                data-qid="${prevQuestion ? escapeHtml(prevQuestion.id) : ''}"
+                ${prevQuestion ? '' : 'disabled'}
+              >
+                ${escapeHtml(s.prevQuestionBtn)}
+              </button>
+              <span class="editor-nav-pos">${escapeHtml(s.questionPosition(currIdx + 1, QUESTION_BANK.length))}</span>
+              <button
+                type="button"
+                class="btn-secondary nav-step-btn"
+                data-action="select-question"
+                data-qid="${nextQuestion ? escapeHtml(nextQuestion.id) : ''}"
+                ${nextQuestion ? '' : 'disabled'}
+              >
+                ${escapeHtml(s.nextQuestionBtn)}
+              </button>
             </div>
           </div>
         </section>
@@ -862,14 +973,24 @@ export function mountFxDrillApp(rootEl) {
 
     if (action === 'select-question') {
       const qid = actionEl.getAttribute('data-qid');
-      if (qid && qid !== uiState.activeQuestionId) {
-        uiState.activeQuestionId = qid;
-        uiState.revealedHints = 0;
-        uiState.showFallback = false;
-        uiState.lastRun = null;
-        syncDraftForActiveQuestion();
+      if (qid) {
+        selectQuestionById(qid);
+      }
+      return;
+    }
+
+    if (action === 'set-difficulty-filter') {
+      const nextFilter = actionEl.getAttribute('data-filter') || 'all';
+      if (['all', 'beginner', 'intermediate', 'advanced'].includes(nextFilter)) {
+        uiState.difficultyFilter = nextFilter;
         render();
       }
+      return;
+    }
+
+    if (action === 'toggle-mobile-drawer') {
+      uiState.mobileDrawerOpen = !uiState.mobileDrawerOpen;
+      render();
       return;
     }
 
