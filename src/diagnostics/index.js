@@ -39,18 +39,18 @@ export function buildLayer3Fallback({ question, locale = 'zh-TW', reason = 'rate
 
   const zhReasons = {
     rate_limited:
-      '免費 AI 服務尖峰限流（HTTP 429），已無縫切換為 Layer 3 離線參考解與新舊版相容性提示：',
+      '免費 AI 服務目前尖峰限流，已自動切換為離線參考解與 Excel 新舊版相容性說明：',
     timeout:
-      'AI 回應超過 8 秒逾時，已無縫切換為 Layer 3 離線參考解與新舊版相容性提示：',
+      'AI 回應超過 8 秒逾時，已自動切換為離線參考解與 Excel 新舊版相容性說明：',
     quota_reached:
-      '今日免費 AI 診斷次數已用完，已無縫切換為 Layer 3 離線參考解與新舊版相容性提示：',
+      '今日免費 AI 診斷次數已用完，已自動切換為離線參考解與 Excel 新舊版相容性說明：',
     offline:
-      '目前無法連線至 AI 代理或處於離線模式，已自動顯示 Layer 3 離線參考解與相容性提示：',
+      '目前無法連線至 AI 服務或處於離線狀態，已自動顯示離線參考解與相容性說明：',
     unconfigured:
-      '此環境尚未設定即時 AI 代理，已自動顯示 Layer 3 離線參考解與相容性提示：',
+      '此環境尚未啟用即時 AI 診斷服務，已自動顯示離線參考解與相容性說明：',
     upstream_unavailable:
-      '上游免費模型暫時忙碌中，已無縫切換為 Layer 3 離線參考解與相容性提示：',
-    manual: '以下為題庫內建 Layer 3 離線參考解與 Excel 版本相容性提示：',
+      'AI 服務暫時忙碌中，已自動切換為離線參考解與 Excel 新舊版相容性說明：',
+    manual: '以下為題庫內建的離線參考解與 Excel 版本相容性說明：',
   };
 
   const reasonText = (locale === 'en-US' ? enReasons : zhReasons)[reason] ||
@@ -69,7 +69,7 @@ export function buildLayer3Fallback({ question, locale = 'zh-TW', reason = 'rate
         title:
           locale === 'en-US'
             ? 'Layer 3 Offline Reference Solution'
-            : 'Layer 3 離線參考解與相容性提示',
+            : 'Layer 3 離線參考解與相容性說明',
         message: reasonText,
         suggestion: ref.versionCompatibility,
       },

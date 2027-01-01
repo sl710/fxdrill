@@ -57,11 +57,16 @@ export function buildDist({ diagnoseApiUrl = process.env.FXDRILL_DIAGNOSE_API_UR
   fs.rmSync(DIST_DIR, { recursive: true, force: true });
   fs.mkdirSync(DIST_DIR, { recursive: true });
 
-  // Copy index.html, src/, and public/ contents to dist/
+  // Copy index.html, src/, and public/ contents (including favicon.svg & optional og-image.png) to dist/
   const indexHtml = fs.readFileSync(path.join(ROOT_DIR, 'index.html'), 'utf8');
   fs.writeFileSync(path.join(DIST_DIR, 'index.html'), indexHtml, 'utf8');
   copyRecursive(path.join(ROOT_DIR, 'src'), path.join(DIST_DIR, 'src'));
   copyRecursive(path.join(ROOT_DIR, 'public'), DIST_DIR);
+
+  const distFaviconPath = path.join(DIST_DIR, 'favicon.svg');
+  if (!fs.existsSync(distFaviconPath)) {
+    throw new Error('Missing required asset: public/favicon.svg was not copied to dist/favicon.svg');
+  }
 
   // Always write freshly generated llms.txt into dist/llms.txt
   fs.writeFileSync(path.join(DIST_DIR, 'llms.txt'), generateLlmsContent(), 'utf8');
@@ -89,7 +94,19 @@ export function buildDist({ diagnoseApiUrl = process.env.FXDRILL_DIAGNOSE_API_UR
     fs.mkdirSync(dir, { recursive: true });
     const pageHtml = indexHtml
       .replace(/<title>.*?<\/title>/, `<title>${route.title}</title>`)
-      .replace(/href="https:\/\/fxdrill\.lowkeylab\.app\/"/, `href="${route.canonical}"`);
+      .replace(/href="https:\/\/fxdrill\.lowkeylab\.app\/"/, `href="${route.canonical}"`)
+      .replace(
+        /<meta property="og:url" content="https:\/\/fxdrill\.lowkeylab\.app\/" \/>/,
+        `<meta property="og:url" content="${route.canonical}" />`
+      )
+      .replace(
+        /<meta property="og:title" content=".*?" \/>/,
+        `<meta property="og:title" content="${route.title}" />`
+      )
+      .replace(
+        /<meta name="twitter:title" content=".*?" \/>/,
+        `<meta name="twitter:title" content="${route.title}" />`
+      );
     fs.writeFileSync(path.join(dir, 'index.html'), pageHtml, 'utf8');
   }
 

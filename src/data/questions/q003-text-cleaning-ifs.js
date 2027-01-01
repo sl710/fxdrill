@@ -12,7 +12,7 @@ export const q003TextCleaningIfs = {
   tags: ['TRIM', 'LEFT', 'IFS', 'TEXT', 'CONCAT', 'data-cleaning'],
   locales: {
     'zh-TW': {
-      title: '髒資料清理與業績分級標籤自動生成',
+      title: '髒資料清理與業績分級標籤自動產生',
       scenario:
         '你是台灣 B2B 軟體公司的業務特助。CRM 匯出的業務代號前後常帶有不規則空白（如 "  TP-042  "），主管希望在儀表板自動產出標準化摘要標籤，方便週報直接貼上。',
       prompt:
@@ -64,7 +64,7 @@ export const q003TextCleaningIfs = {
         },
         {
           id: 'zh-tier-b',
-          label: '變動測資：開頭空白 + B 級 (<80,000 保底分支)',
+          label: '變動測資：開頭空白 + B 級 (<80,000 預設分支)',
           grid: {
             headers: ['業務代號（原始）', '本月成交金額'],
             rows: [['   KH-009', 45000]],
@@ -75,7 +75,7 @@ export const q003TextCleaningIfs = {
       ],
       hints: [
         '必須先執行 TRIM(A2) 再用 LEFT(..., 2)，否則前導空白會被當成前兩個字元。',
-        'IFS 最後一組條件請寫成 TRUE, "B級" 作為保底預設值；金額字串可用 TEXT(B2, "#,##0") 產生千分位逗號。',
+        'IFS 最後一組條件請寫成 TRUE, "B級" 作為預設分支；金額字串可用 TEXT(B2, "#,##0") 產生千分位逗號。',
       ],
       referenceSolution: {
         formula:
@@ -84,7 +84,7 @@ export const q003TextCleaningIfs = {
           '=LEFT(TRIM(A2),2)&"-"&IF(B2>=150000,"S級",IF(B2>=80000,"A級","B級"))&": NT$"&TEXT(B2,"#,##0")',
         ],
         explanation:
-          '先用 LEFT(TRIM(A2), 2) 擷取乾淨的 2 碼區域代碼，再以 IFS 依門檻判定 S/A/B 級（以 TRUE 保底），搭配 TEXT(B2, "#,##0") 補上千分位分隔符，最後由 CONCAT 串接成標準週報標籤。',
+          '先用 LEFT(TRIM(A2), 2) 擷取乾淨的 2 碼區域代碼，再以 IFS 依門檻判定 S/A/B 級（以 TRUE 作為預設條件），搭配 TEXT(B2, "#,##0") 補上千分位逗號，最後由 CONCAT 串接成標準週報標籤。',
         versionCompatibility:
           'IFS 與 CONCAT 支援 Excel 2019 / 2021 / 365 與 Google Sheets；若需相容 Excel 2016 以下版本，可改用巢狀 IF 與 & 運算子（參考替代解）。',
       },

@@ -191,3 +191,35 @@ test('Layer 1 detects full-width characters and Layer 3 fallback returns clean r
   assert.ok(fallback.fallback.formula.includes('INDEX'));
   assert.ok(fallback.fallback.versionCompatibility.includes('XLOOKUP'));
 });
+
+test('Layer 1 static error findings in zh-TW always include a plain-language next-step suggestion', () => {
+  const sampleCases = [
+    '',
+    'SUM(D2:D9)',
+    '=SUMIFS(D2:D9，B2:B9，"台北")',
+    '=SUMIFS(D2:D9, B2:B9, "台北)',
+    '=SUMIFS(D2:D9, B2:B9, "台北"',
+    '=XLOOKUP(E2, B2:B7, A2:A7)',
+    '=VLOOKUP(E2, A2:B7, 5, FALSE)',
+    '=MATCH(E2, B2:B7)',
+    '=SUMIFS(D2:D9, B2:B8, "台北")',
+    '=COUNTIFS(B2:B9)',
+    '=IFS(B2>=100, "A")',
+    '=5700',
+  ];
+
+  for (const formula of sampleCases) {
+    const findings = runLayer1StaticRules({
+      formula,
+      locale: 'zh-TW',
+      requiredFunctions: ['SUMIFS'],
+    });
+    assert.ok(findings.length > 0, `Expected findings for "${formula}"`);
+    for (const f of findings) {
+      assert.ok(
+        typeof f.suggestion === 'string' && f.suggestion.includes('下一步：'),
+        `Finding ${f.ruleId} for "${formula}" must include a plain-language next-step suggestion`
+      );
+    }
+  }
+});

@@ -40,12 +40,13 @@ const server = http.createServer((req, res) => {
   const urlObj = new URL(req.url || '/', `http://${HOST}:${PORT}`);
   const pathname = urlObj.pathname.replace(/\/+$/, '') || '/';
 
-  // Serve public/llms.txt at /llms.txt
-  if (pathname === '/llms.txt') {
-    const llmsFile = path.join(ROOT_DIR, 'public', 'llms.txt');
-    if (fs.existsSync(llmsFile)) {
-      res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' });
-      fs.createReadStream(llmsFile).pipe(res);
+  // Serve public/ assets (e.g. /llms.txt, /favicon.svg, /og-image.png) from public/
+  if (pathname !== '/') {
+    const publicCandidate = safeJoin(path.join(ROOT_DIR, 'public'), pathname);
+    if (publicCandidate && fs.existsSync(publicCandidate) && fs.statSync(publicCandidate).isFile()) {
+      const ext = path.extname(publicCandidate).toLowerCase();
+      res.writeHead(200, { 'Content-Type': MIME_TYPES[ext] || 'application/octet-stream' });
+      fs.createReadStream(publicCandidate).pipe(res);
       return;
     }
   }

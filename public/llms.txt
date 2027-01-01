@@ -19,7 +19,7 @@
 ## Seed Question Bank (3 Bilingual Drills)
 - `q001-sumifs-revenue` (beginner | SUMIFS): Multi-Criteria Qualified Invoice Revenue / 多條件門市團購營收彙總
 - `q002-index-match-lookup` (intermediate | INDEX, MATCH): Left Lookup: Match Part Code to Supplier / 反向查表：依商品編號找出左側供應商
-- `q003-text-cleaning-ifs` (intermediate | TRIM, LEFT, IFS, TEXT, CONCAT): CRM Account Code Cleanup & ARR Tier Tagging / 髒資料清理與業績分級標籤自動生成
+- `q003-text-cleaning-ifs` (intermediate | TRIM, LEFT, IFS, TEXT, CONCAT): CRM Account Code Cleanup & ARR Tier Tagging / 髒資料清理與業績分級標籤自動產生
 
 ## Clean Routes
 - `https://fxdrill.lowkeylab.app/` — Interactive Excel formula drill workspace

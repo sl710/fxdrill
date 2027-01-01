@@ -79,6 +79,7 @@ test('buildDist outputs clean static files and injects FXDRILL_DIAGNOSE_API_URL 
   const distDir = path.join(ROOT_DIR, 'dist');
   for (const rel of [
     'index.html',
+    'favicon.svg',
     'llms.txt',
     'robots.txt',
     'sitemap.xml',
@@ -90,6 +91,14 @@ test('buildDist outputs clean static files and injects FXDRILL_DIAGNOSE_API_URL 
   ]) {
     assert.ok(fs.existsSync(path.join(distDir, rel)), `Missing dist/${rel}`);
   }
+
+  const distIndexHtml = fs.readFileSync(path.join(distDir, 'index.html'), 'utf8');
+  assert.ok(distIndexHtml.includes('<link rel="icon" type="image/svg+xml" href="/favicon.svg" />'));
+  assert.ok(distIndexHtml.includes('property="og:type" content="website"'));
+  assert.ok(distIndexHtml.includes('property="og:url" content="https://fxdrill.lowkeylab.app/"'));
+  assert.ok(distIndexHtml.includes('property="og:image" content="https://fxdrill.lowkeylab.app/og-image.png"'));
+  assert.ok(distIndexHtml.includes('name="twitter:card" content="summary_large_image"'));
+  assert.ok(distIndexHtml.includes('name="twitter:image" content="https://fxdrill.lowkeylab.app/og-image.png"'));
 
   const distConfig = fs.readFileSync(path.join(distDir, 'src', 'config', 'appConfig.js'), 'utf8');
   assert.ok(distConfig.includes(`export const BUILD_DIAGNOSE_API_URL = "${customProdUrl}";`));

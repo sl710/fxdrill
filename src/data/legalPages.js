@@ -9,7 +9,7 @@ export const LEGAL_PAGES = Object.freeze({
   '/privacy': {
     'zh-TW': {
       title: '隱私權政策 — FxDrill',
-      heading: '隱私權政策（Privacy Policy）',
+      heading: '隱私權政策',
       updated: '最後更新：2027-01-01',
       sections: [
         {
@@ -17,16 +17,16 @@ export const LEGAL_PAGES = Object.freeze({
           body: 'FxDrill（fxdrill.lowkeylab.app）為全免費開放之公開學習工具，不提供會員註冊、不要求登入，亦不蒐集姓名、電子郵件、信用卡或任何付款資訊。',
         },
         {
-          heading: '2. 本地儲存（localStorage）',
-          body: '你的刷題完成狀態、草稿公式、連勝天數（Streak）與介面語言偏好，皆僅儲存在你本機瀏覽器的 localStorage（鍵值：fxdrill_progress_v1）。你可以隨時透過「進度備份」功能匯出 JSON 檔案或一鍵清空。',
+          heading: '2. 瀏覽器本機儲存',
+          body: '你的刷題完成狀態、草稿公式、連勝天數與介面語言偏好，皆僅儲存在你本機瀏覽器的 localStorage（鍵值：fxdrill_progress_v1）。你可以隨時透過「進度備份」功能匯出 JSON 檔案或一鍵清空。',
         },
         {
-          heading: '3. 公式求值與診斷資料',
-          body: '所有表格計算與 Layer 1 語法/陷阱診斷皆於你的瀏覽器本地端執行，不會上傳至任何伺服器。未來 Phase 3 啟用選用之 Layer 2 AI 深入診斷時，僅會在你主動點擊按鈕時傳送「題目編號與你輸入的單一公式字串」，絕不含個人身分資料。',
+          heading: '3. 公式運算與診斷資料',
+          body: '所有表格計算與 Layer 1 語法／陷阱診斷皆於你的瀏覽器本機端執行，不會上傳至任何伺服器。使用選用之 Layer 2 AI 診斷功能時，僅會在你主動點選按鈕時傳送「題目編號與你輸入的單一公式字串」，絕不含個人身分資料。',
         },
         {
           heading: '4. 外部贊助連結',
-          body: '本站於導覽列、頁尾與完題卡片提供連往 Ko-fi 之純靜態外部超連結。點擊後將離開本站，外部平台之隱私條款依各該服務商規定為準。',
+          body: '本站於導覽列、頁尾與完題卡片提供連往 Ko-fi 之純靜態外部超連結。點選後將離開本站，外部平台之隱私條款依各該服務商規定為準。',
         },
       ],
     },
@@ -58,7 +58,7 @@ export const LEGAL_PAGES = Object.freeze({
   '/terms': {
     'zh-TW': {
       title: '使用條款 — FxDrill',
-      heading: '使用條款（Terms of Use）',
+      heading: '使用條款',
       updated: '最後更新：2027-01-01',
       sections: [
         {
@@ -67,11 +67,11 @@ export const LEGAL_PAGES = Object.freeze({
         },
         {
           heading: '2. 教學用途與免責聲明',
-          body: '本工具以現況（AS-IS）提供，旨在協助練習 14 個核心 Excel 函數之邏輯與實務陷阱。雖然引擎力求對齊 Microsoft Excel 行為，仍不對實際商業財務決策或外部試算表差異承擔法律責任。',
+          body: '本工具依現況提供，旨在協助練習 14 個核心 Excel 函數之邏輯與實務陷阱。雖然引擎力求對齊 Microsoft Excel 行為，仍不對實際商業財務決策或外部試算表差異承擔法律責任。',
         },
         {
           heading: '3. 合理使用與防爆量機制',
-          body: '為維持公開免費服務之穩定性，公式求值設有長度、巢狀深度與儲存格範圍上限；未來 AI 深入診斷亦設有冷卻時間與每日免費額度，超額或遇尖峰時將自動降級顯示內建最佳解。',
+          body: '為維持公開免費服務之穩定性，公式運算設有長度、巢狀深度與儲存格範圍上限；AI 診斷亦設有冷卻時間與每日免費額度，超額或遇尖峰時將自動切換顯示內建參考解。',
         },
         {
           heading: '4. 自願贊助聲明（無對價關係）',
@@ -107,7 +107,7 @@ export const LEGAL_PAGES = Object.freeze({
   '/support': {
     'zh-TW': {
       title: '支援與常見問題 — FxDrill',
-      heading: '支援與常見問題（Support & FAQ）',
+      heading: '支援與常見問題',
       updated: '最後更新：2027-01-01',
       sections: [
         {
@@ -116,14 +116,14 @@ export const LEGAL_PAGES = Object.freeze({
         },
         {
           heading: 'Q2：換電腦或清除瀏覽器快取後，刷題進度會不見嗎？',
-          body: '由於本站免登入且僅存於本機 localStorage，建議點擊右上角「進度備份」匯出 JSON 檔案保存，並可於新裝置隨時一鍵匯入還原。',
+          body: '由於本站免登入且僅存於本機 localStorage，建議點選右上角「進度備份」匯出 JSON 檔案儲存，並可於新裝置隨時一鍵匯入還原。',
         },
         {
           heading: 'Q3：切換中文 / 英文時為什麼連表格資料都變了？',
-          body: '這是 FxDrill 的特色設計！切換 zh-TW 與 en-US 時，除了介面翻譯，我們會同步切換成貼近當地職場脈絡的商業情境與獨立表格資料集（例如台灣手搖飲團購報表 vs 美國 SaaS 發票帳本）。',
+          body: '這是 FxDrill 的特色設計！切換繁體中文與英文時，除了介面翻譯，我們會同步切換成貼近當地職場脈絡的商業情境與獨立表格資料集（例如台灣手搖飲團購報表 vs 美國 SaaS 發票帳本）。',
         },
         {
-          heading: 'Q4：如何支持 FxDrill 持續維護？',
+          heading: 'Q4：如何贊助 FxDrill 持續維護？',
           body: `FxDrill 全站永久免費且無付費功能。若你喜歡這個開源專案，歡迎透過下方靜態連結請作者喝杯咖啡（${APP_CONFIG.sponsorship.disclosure['zh-TW']}）。`,
         },
       ],

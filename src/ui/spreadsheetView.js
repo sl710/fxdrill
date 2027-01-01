@@ -45,10 +45,17 @@ export function formatDisplayValue(value) {
  *   targetCell: string,
  *   targetPreview?: { hasRun: boolean, ok: boolean, passed?: boolean, value: any } | null,
  *   targetLabel?: string,
+ *   targetLegendText?: string,
  * }} params
  * @returns {string}
  */
-export function renderSpreadsheetHtml({ dataset, targetCell, targetPreview = null, targetLabel = 'fx' }) {
+export function renderSpreadsheetHtml({
+  dataset,
+  targetCell,
+  targetPreview = null,
+  targetLabel = 'fx',
+  targetLegendText = targetCell,
+}) {
   const startRowIdx = Math.max(0, (dataset.startRow ?? 1) - 1);
   const targetParsed = parseA1Reference(targetCell);
 
@@ -130,7 +137,7 @@ export function renderSpreadsheetHtml({ dataset, targetCell, targetPreview = nul
           else cellStateClass += ' is-target-mismatch';
         }
         cells.push(
-          `<td class="${cellStateClass}" data-cell="${coord}" title="${escapeHtml(coord)}"><span class="target-cell-value">${escapeHtml(displayText)}</span></td>`
+          `<td class="${cellStateClass}" data-cell="${coord}" data-action="focus-formula" role="button" tabindex="0" title="${escapeHtml(targetLegendText)}"><span class="target-cell-value">${escapeHtml(displayText)}</span></td>`
         );
         continue;
       }
@@ -159,7 +166,9 @@ export function renderSpreadsheetHtml({ dataset, targetCell, targetPreview = nul
     <div class="sheet-frame">
       <div class="sheet-tabbar">
         <span class="sheet-tab-pill">${escapeHtml(dataset.sheetName || 'Sheet1')}</span>
-        <span class="sheet-coord-hint">${escapeHtml(targetCell)}</span>
+        <button type="button" class="sheet-coord-hint" data-action="focus-formula">
+          🎯 ${escapeHtml(targetLegendText)}
+        </button>
       </div>
       <div class="sheet-scroll" role="region" aria-label="${escapeHtml(dataset.sheetName || 'Spreadsheet')}" tabindex="0">
         <table class="sheet-table">

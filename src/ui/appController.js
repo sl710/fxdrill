@@ -600,7 +600,8 @@ export function mountFxDrillApp(rootEl) {
             value: activeRun.evalPrimary.value,
           }
         : null,
-      targetLabel: `= ? (${loc.targetCell})`,
+      targetLabel: s.sheetTargetCellPlaceholder(loc.targetCell),
+      targetLegendText: s.sheetTargetLegend(loc.targetCell),
     });
 
     return `
@@ -660,6 +661,13 @@ export function mountFxDrillApp(rootEl) {
           </div>
 
           <div class="panel-card editor-card">
+            <div class="editor-guide-row">
+              <label for="fx-formula-input" class="editor-guide-title">
+                ✍️ ${escapeHtml(s.formulaEditorHeading(loc.targetCell))}
+              </label>
+              <span class="editor-guide-sub">${escapeHtml(s.formulaEditorSub)}</span>
+            </div>
+
             <form id="fx-formula-form" class="formula-form" autocomplete="off">
               <label for="fx-formula-input" class="fx-prefix" aria-label="Formula input">fx</label>
               <input
@@ -672,8 +680,36 @@ export function mountFxDrillApp(rootEl) {
                 placeholder="${escapeHtml(s.formulaBarPlaceholder)}"
                 value="${escapeHtml(uiState.formulaText)}"
               />
-              <button type="submit" class="btn-primary">${escapeHtml(s.runBtn)}</button>
+              <button type="submit" class="btn-primary btn-run-check">${escapeHtml(s.runBtn)}</button>
             </form>
+
+            <div class="editor-actions">
+              <button
+                type="button"
+                class="btn-ai"
+                data-action="request-ai"
+                title="${escapeHtml(!uiState.formulaText.trim() ? s.aiDiagnoseDisabledTip : s.aiDiagnoseBtn)}"
+                ${aiDisabled ? 'disabled' : ''}
+              >
+                🤖 ${escapeHtml(aiButtonText)}
+              </button>
+              <button
+                type="button"
+                class="btn-secondary"
+                data-action="reveal-hint"
+                ${uiState.revealedHints >= loc.hints.length ? 'disabled' : ''}
+              >
+                💡 ${escapeHtml(uiState.revealedHints === 0 ? s.hintBtn : s.nextHintBtn)}
+              </button>
+              <button type="button" class="btn-secondary" data-action="toggle-fallback">
+                📘 ${escapeHtml(s.fallbackBtn)}
+              </button>
+              <button type="button" class="btn-secondary" data-action="clear-formula">${escapeHtml(s.clearBtn)}</button>
+              <button type="button" class="btn-ghost desktop-only-btn" data-action="toggle-desktop-blocks">
+                🧩 ${escapeHtml(s.mobileBlocksTitle)}
+              </button>
+            </div>
+            <p class="ai-quota-meta">${escapeHtml(s.aiQuotaLabel(aiQuota.remainingToday, aiQuota.dailyLimit))}</p>
 
             <!-- Mobile (< 768px) always-visible Formula Block quick-insert tray -->
             <div class="mobile-blocks-tray${uiState.showDesktopBlocks ? ' is-desktop-open' : ''}">
@@ -683,33 +719,6 @@ export function mountFxDrillApp(rootEl) {
               </div>
               <div class="mobile-blocks-list">${blocksHtml}</div>
             </div>
-
-            <div class="editor-actions">
-              <button type="button" class="btn-secondary" data-action="clear-formula">${escapeHtml(s.clearBtn)}</button>
-              <button
-                type="button"
-                class="btn-secondary"
-                data-action="reveal-hint"
-                ${uiState.revealedHints >= loc.hints.length ? 'disabled' : ''}
-              >
-                💡 ${escapeHtml(uiState.revealedHints === 0 ? s.hintBtn : s.nextHintBtn)}
-              </button>
-              <button
-                type="button"
-                class="btn-ai"
-                data-action="request-ai"
-                ${aiDisabled ? 'disabled' : ''}
-              >
-                🤖 ${escapeHtml(aiButtonText)}
-              </button>
-              <button type="button" class="btn-secondary" data-action="toggle-fallback">
-                📘 ${escapeHtml(s.fallbackBtn)}
-              </button>
-              <button type="button" class="btn-ghost desktop-only-btn" data-action="toggle-desktop-blocks">
-                🧩 ${escapeHtml(s.mobileBlocksTitle)}
-              </button>
-            </div>
-            <p class="ai-quota-meta">${escapeHtml(s.aiQuotaLabel(aiQuota.remainingToday, aiQuota.dailyLimit))}</p>
           </div>
         </section>
 
@@ -860,6 +869,15 @@ export function mountFxDrillApp(rootEl) {
         uiState.lastRun = null;
         syncDraftForActiveQuestion();
         render();
+      }
+      return;
+    }
+
+    if (action === 'focus-formula') {
+      const input = rootEl.querySelector('#fx-formula-input');
+      if (input instanceof HTMLInputElement) {
+        input.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        input.focus();
       }
       return;
     }

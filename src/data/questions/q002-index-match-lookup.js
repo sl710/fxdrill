@@ -15,7 +15,7 @@ export const q002IndexMatchLookup = {
     'zh-TW': {
       title: '反向查表：依商品編號找出左側供應商',
       scenario:
-        '你是台灣電商物流中心的採購專員。ERP 匯出的物料主檔將「供應商名稱」放在 A 欄，而「商品編號 (SKU)」放在 B 欄，無法直接使用傳統 VLOOKUP 向左查詢。',
+        '你是台灣電商物流中心的採購專員。ERP 匯出的物料主檔將「供應商名稱」放在 A 欄，而「商品編號」放在 B 欄，無法直接使用傳統 VLOOKUP 向左查詢。',
       prompt:
         '查詢目標商品編號已放在儲存格 E2。請在目標儲存格 F2 使用 INDEX 與 MATCH，精準查出該商品編號對應的「供應商名稱」（A2:A7）。',
       targetCell: 'F2',
@@ -33,7 +33,7 @@ export const q002IndexMatchLookup = {
         ],
         startRow: 1,
         extraCells: {
-          E1: '查詢 SKU',
+          E1: '查詢商品編號',
           E2: 'TW-882',
         },
       },
@@ -52,7 +52,7 @@ export const q002IndexMatchLookup = {
               ['永盛物流耗材', 'TW-214', 200],
             ],
             startRow: 1,
-            extraCells: { E1: '查詢 SKU', E2: 'TW-882' },
+            extraCells: { E1: '查詢商品編號', E2: 'TW-882' },
           },
           expected: '福森科技',
         },
@@ -70,7 +70,7 @@ export const q002IndexMatchLookup = {
               ['福森科技', 'TW-882', 45],
             ],
             startRow: 1,
-            extraCells: { E1: '查詢 SKU', E2: 'TW-419' },
+            extraCells: { E1: '查詢商品編號', E2: 'TW-419' },
           },
           expected: '大安精密',
         },
@@ -83,7 +83,7 @@ export const q002IndexMatchLookup = {
         formula: '=INDEX(A2:A7, MATCH(E2, B2:B7, 0))',
         alternativeFormulas: ['=INDEX($A$2:$A$7, MATCH(E2, $B$2:$B$7, 0))'],
         explanation:
-          'MATCH(E2, B2:B7, 0) 在未排序的 B 欄中以完全比對找出目標商品編號的列位置，再由 INDEX(A2:A7, ...) 取出對應列的供應商名稱，完美突破 VLOOKUP 無法向左查找的限制。',
+          'MATCH(E2, B2:B7, 0) 在未排序的 B 欄中以完全比對找出目標商品編號的列位置，再由 INDEX(A2:A7, ...) 取出對應列的供應商名稱，完美突破 VLOOKUP 無法向左查詢的限制。',
         versionCompatibility:
           'INDEX + MATCH 相容所有 Excel 版本（含 Excel 2016/2019/2021/365 與 Google Sheets）。若在企業環境中與舊版同事共用檔案，優先使用 INDEX + MATCH 比 Excel 365 專屬的 XLOOKUP 更安全。',
       },
