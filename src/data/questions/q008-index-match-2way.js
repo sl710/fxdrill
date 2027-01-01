@@ -138,7 +138,7 @@ export const q008IndexMatch2way = {
         },
         {
           formula: '=XLOOKUP(G2, A2:A6, B2:B6)',
-          expectedRuleId: 'UNSUPPORTED_FUNCTION',
+          expectedRuleId: 'XLOOKUP_LEGACY_COMPAT_HINT',
         },
         {
           formula: '=305',
@@ -274,7 +274,7 @@ export const q008IndexMatch2way = {
         },
         {
           formula: '=XLOOKUP(G2, A2:A6, XLOOKUP(H2, B1:E1, B2:E6))',
-          expectedRuleId: 'UNSUPPORTED_FUNCTION',
+          expectedRuleId: 'XLOOKUP_RANGE_MISMATCH',
         },
         {
           formula: '=365',

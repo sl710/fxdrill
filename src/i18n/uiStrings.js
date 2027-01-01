@@ -15,7 +15,7 @@ export const UI_STRINGS = Object.freeze({
     langSwitchAria: '切換為英文商業情境與介面',
     questionListTitle: '實戰題庫',
     solvedCounter: (solved, total) => `已完成 ${solved} / ${total} 題`,
-    whitelistTitle: '支援 14 個核心函數（MIT 引擎）',
+    whitelistTitle: '支援 16 個核心函數（MIT 引擎）',
     difficulty: {
       beginner: '入門',
       intermediate: '中階',
@@ -105,7 +105,7 @@ export const UI_STRINGS = Object.freeze({
     langSwitchAria: 'Switch to Traditional Chinese business scenarios and UI',
     questionListTitle: 'Drill Bank',
     solvedCounter: (solved, total) => `${solved} / ${total} Solved`,
-    whitelistTitle: '14 Whitelisted Core Functions (MIT Engine)',
+    whitelistTitle: '16 Whitelisted Core Functions (MIT Engine)',
     difficulty: {
       beginner: 'Beginner',
       intermediate: 'Intermediate',

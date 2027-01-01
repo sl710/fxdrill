@@ -18,10 +18,11 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const ROOT_DIR = path.resolve(__dirname, '..');
 
-test('generateLlmsContent stays synced with all 14 functions, seed questions, and clean routes', () => {
+test('generateLlmsContent stays synced with all 16 functions, seed questions, and clean routes', () => {
   const llms = generateLlmsContent();
   assert.ok(llms.includes('# FxDrill'));
   assert.ok(llms.includes('https://fxdrill.lowkeylab.app'));
+  assert.ok(llms.includes('16 Core Whitelisted Excel Functions'));
   assert.ok(llms.includes('/privacy'));
   assert.ok(llms.includes('/terms'));
   assert.ok(llms.includes('/support'));

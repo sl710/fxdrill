@@ -4,11 +4,11 @@ import { FormulaSyntaxError } from '../engine/errors.js';
 
 const FULLWIDTH_REGEX = /[＝（），「」“”‘’；：]/g;
 
-/** Common non-whitelisted Excel functions mapped to FxDrill 14-function alternatives */
+/** Common non-whitelisted Excel functions mapped to FxDrill 16-function alternatives */
 const FUNCTION_ALTERNATIVES = Object.freeze({
-  XLOOKUP: {
-    'zh-TW': '下一步：請改用 INDEX + MATCH（或 VLOOKUP）來完成查表，也能相容所有新舊版 Excel。',
-    'en-US': 'Next step: Replace XLOOKUP with INDEX + MATCH (or VLOOKUP) for cross-version compatibility.',
+  HLOOKUP: {
+    'zh-TW': '下一步：請改用 XLOOKUP（支援水平與反向查詢）或 INDEX + MATCH 來完成水平查表。',
+    'en-US': 'Next step: Replace HLOOKUP with XLOOKUP (supports horizontal lookups) or INDEX + MATCH.',
   },
   SUMIF: {
     'zh-TW': '下一步：請把 SUMIF 改成 SUMIFS，並記得把「加總範圍」移到第 1 個參數。',
@@ -26,10 +26,6 @@ const FUNCTION_ALTERNATIVES = Object.freeze({
     'zh-TW': '下一步：請把 TEXTJOIN 改成 CONCAT，並手動在項目之間加入分隔文字（或用 & 串接）。',
     'en-US': 'Next step: Switch TEXTJOIN to CONCAT or & and include delimiters explicitly between values.',
   },
-  IFERROR: {
-    'zh-TW': '下一步：請先移除 IFERROR，確認查詢條件與範圍無誤，或改用 IF / IFS 處理例外情況。',
-    'en-US': 'Next step: Remove IFERROR, verify your lookup range/criteria, or guard edge cases with IF / IFS.',
-  },
 });
 
 const RUNTIME_ERROR_MESSAGES = Object.freeze({
@@ -37,36 +33,36 @@ const RUNTIME_ERROR_MESSAGES = Object.freeze({
     'zh-TW': [
       '除以零錯誤 (#DIV/0!)',
       '確定事實：公式中的分母為 0，或是參照到了空白儲存格。',
-      '下一步：先確認除數儲存格是否為 0 或空白，必要時可用 IF(分母=0, 0, ...) 先避開除以零。',
+      '下一步：先確認除數儲存格是否為 0 或空白，必要時可用 IF(分母=0, 0, ...) 或 IFERROR(原公式, 0) 安全避開除以零。',
     ],
     'en-US': [
       'Division by Zero (#DIV/0!)',
       'Verified fact: the denominator evaluated to 0 or an empty cell.',
-      'Next step: Check whether the divisor cell is 0 or blank, or guard it with IF(denominator=0, 0, ...).',
+      'Next step: Check whether the divisor cell is 0 or blank, or guard it with IF(denominator=0, 0, ...) or IFERROR(formula, 0).',
     ],
   },
   '#N/A': {
     'zh-TW': [
       '查無對應值 (#N/A)',
-      '確定事實：VLOOKUP / MATCH 找不到完全符合的項目，或是 IFS 的所有條件都不成立。',
-      '下一步：請檢查要比對的文字是否有多餘空白（可先用 TRIM 清理）、確認比對模式有填 0 或 FALSE；若用 IFS，請在最後補上 TRUE, "預設值"。',
+      '確定事實：VLOOKUP / XLOOKUP / MATCH 找不到完全符合的項目，或是 IFS 的所有條件都不成立。',
+      '下一步：請檢查要比對的文字是否有多餘空白（可先用 TRIM 清理）、確認比對模式為 0/FALSE；若允許找不到時顯示預設值，可填入 XLOOKUP 第 4 參數或外層包上 IFERROR(..., "預設值")。',
     ],
     'en-US': [
       'Value Not Available (#N/A)',
-      'Verified fact: VLOOKUP / MATCH found no matching entry, or no IFS condition was TRUE.',
-      'Next step: Check for stray spaces (try TRIM), verify exact match (0/FALSE), or add a final TRUE fallback in IFS.',
+      'Verified fact: VLOOKUP / XLOOKUP / MATCH found no matching entry, or no IFS condition was TRUE.',
+      'Next step: Check for stray spaces (try TRIM), verify exact match (0/FALSE), or provide XLOOKUP’s 4th [if_not_found] argument / wrap with IFERROR(..., "default").',
     ],
   },
   '#VALUE!': {
     'zh-TW': [
       '資料型別或範圍大小錯誤 (#VALUE!)',
-      '確定事實：函數收到不正確的資料型別、參數數量不對，或 SUMIFS / COUNTIFS 各個範圍的行數與欄數不一致。',
+      '確定事實：函數收到不正確的資料型別、參數數量不對，或 SUMIFS / COUNTIFS / XLOOKUP 各個範圍的行數與欄數不一致。',
       '下一步：對照表格逐一核對參數順序，並確認所有範圍的起始列與結束列完全對齊。',
     ],
     'en-US': [
       'Value / Dimension Error (#VALUE!)',
-      'Verified fact: a function received an invalid type, wrong argument count, or mismatched range sizes in SUMIFS/COUNTIFS.',
-      'Next step: Verify argument order and ensure all criteria ranges share the exact same start and end rows.',
+      'Verified fact: a function received an invalid type, wrong argument count, or mismatched range sizes in SUMIFS/COUNTIFS/XLOOKUP.',
+      'Next step: Verify argument order and ensure all ranges share matching start/end dimensions.',
     ],
   },
   '#REF!': {
@@ -89,7 +85,7 @@ const RUNTIME_ERROR_MESSAGES = Object.freeze({
     ],
     'en-US': [
       'Unrecognized Name (#NAME?)',
-      'Verified fact: misspelled function name, function outside the 14-function whitelist, or unquoted text criteria.',
+      'Verified fact: misspelled function name, function outside the 16-function whitelist, or unquoted text criteria.',
       'Next step: Double-check function spelling and wrap literal text criteria in straight double quotes (e.g. "North").',
     ],
   },
@@ -127,6 +123,20 @@ function getRangeDimensions(node) {
     rows: Math.abs(node.endRef.row - node.startRef.row) + 1,
     cols: Math.abs(node.endRef.col - node.startRef.col) + 1,
   };
+}
+
+/**
+ * Extract a static signed numeric literal from an AST node (e.g. 0, -1, 2).
+ * @param {any} node
+ * @returns {number | null}
+ */
+function extractStaticNumber(node) {
+  if (!node) return null;
+  if (node.type === 'NumberLiteral') return node.value;
+  if (node.type === 'UnaryOp' && node.operand?.type === 'NumberLiteral') {
+    return node.operator === '-' ? -node.operand.value : node.operand.value;
+  }
+  return null;
 }
 
 /**
@@ -350,18 +360,158 @@ export function runLayer1StaticRules(params) {
           title: t(locale, `函數 ${fnName} 未在支援清單中`, `Function ${fnName} is not in the whitelist`),
           message: t(
             locale,
-            `確定事實：${fnName} 不在 FxDrill 支援的 14 個核心函數內（${WHITELISTED_FUNCTIONS.join(', ')}）。`,
-            `Verified fact: ${fnName} is outside the 14 supported FxDrill functions (${WHITELISTED_FUNCTIONS.join(', ')}).`
+            `確定事實：${fnName} 不在 FxDrill 支援的 ${WHITELISTED_FUNCTIONS.length} 個核心函數內（${WHITELISTED_FUNCTIONS.join(', ')}）。`,
+            `Verified fact: ${fnName} is outside the ${WHITELISTED_FUNCTIONS.length} supported FxDrill functions (${WHITELISTED_FUNCTIONS.join(', ')}).`
           ),
           suggestion:
             customHint ||
             t(
               locale,
-              '下一步：請改用支援清單內的 14 個核心函數重寫，或點選「查看提示」參考建議寫法。',
-              'Next step: Rewrite using the 14 supported core functions, or click "Show Hint" for guidance.'
+              `下一步：請改用支援清單內的 ${WHITELISTED_FUNCTIONS.length} 個核心函數重寫，或點選「查看提示」參考建議寫法。`,
+              `Next step: Rewrite using the ${WHITELISTED_FUNCTIONS.length} supported core functions, or click "Show Hint" for guidance.`
             ),
         });
         return;
+      }
+
+      // Rule 5b: IFERROR argument validation
+      if (fnName === 'IFERROR') {
+        if (node.args.length !== 2) {
+          findings.push({
+            ruleId: 'IFERROR_INVALID_ARGS',
+            severity: 'error',
+            certainty: 'fact',
+            title: t(locale, 'IFERROR 必須剛好有 2 個參數', 'IFERROR requires exactly 2 arguments'),
+            message: t(
+              locale,
+              `確定事實：IFERROR 的語法為 IFERROR(原公式, 出錯時的替代值)，目前有 ${node.args.length} 個參數。`,
+              `Verified fact: IFERROR expects (value, value_if_error); received ${node.args.length} argument(s).`
+            ),
+            suggestion: t(
+              locale,
+              '下一步：請在逗號左邊放原本的公式，右邊放遇到錯誤時要回傳的預設值（例如 0 或 "查無資料"）。',
+              'Next step: Place your primary expression before the comma and the fallback value (e.g. 0 or "Not Found") after it.'
+            ),
+          });
+        }
+      }
+
+      // Rule 5c: XLOOKUP argument, range dimension, match_mode & legacy Excel compatibility guidance
+      if (fnName === 'XLOOKUP') {
+        if (node.args.length < 3 || node.args.length > 5) {
+          findings.push({
+            ruleId: 'XLOOKUP_INVALID_ARGS',
+            severity: 'error',
+            certainty: 'fact',
+            title: t(locale, 'XLOOKUP 需要 3 到 5 個參數', 'XLOOKUP requires 3 to 5 arguments'),
+            message: t(
+              locale,
+              `確定事實：XLOOKUP 的語法為 XLOOKUP(查詢值, 查詢範圍, 回傳範圍, [找不到時顯示], [比對模式])，目前有 ${node.args.length} 個參數。`,
+              `Verified fact: XLOOKUP expects (lookup_value, lookup_array, return_array, [if_not_found], [match_mode]); received ${node.args.length}.`
+            ),
+            suggestion: t(
+              locale,
+              '下一步：請至少填入前 3 個必要參數（查詢值、查詢範圍、回傳範圍），再依需要補上第 4 個找不到時的預設值。',
+              'Next step: Provide lookup_value, lookup_array, and return_array, plus optional [if_not_found] and [match_mode].'
+            ),
+          });
+        } else {
+          const lookupDims = getRangeDimensions(node.args[1]);
+          const returnDims = getRangeDimensions(node.args[2]);
+          const lookupIs2D = Boolean(lookupDims && lookupDims.rows > 1 && lookupDims.cols > 1);
+          const returnIs2D = Boolean(returnDims && returnDims.rows > 1 && returnDims.cols > 1);
+
+          if (lookupIs2D || returnIs2D) {
+            findings.push({
+              ruleId: 'XLOOKUP_RANGE_MISMATCH',
+              severity: 'error',
+              certainty: 'fact',
+              title: t(
+                locale,
+                'XLOOKUP 的查詢範圍與回傳範圍須為單一欄或單一列',
+                'XLOOKUP lookup_array and return_array must be 1D ranges'
+              ),
+              message: t(
+                locale,
+                '確定事實：XLOOKUP 在此支援一維垂直（單欄）或水平（單列）查詢，目前選取了多列多欄的二維範圍。',
+                'Verified fact: XLOOKUP expects 1D single-column or single-row ranges, but a 2D range was supplied.'
+              ),
+              suggestion: t(
+                locale,
+                '下一步：請將查詢範圍與回傳範圍縮小為單欄或單列（例如 B2:B7 對應 A2:A7）；若需二維交叉查詢，請改用 INDEX + MATCH。',
+                'Next step: Narrow lookup_array and return_array to a single column or row (e.g. B2:B7 and A2:A7), or use two-way INDEX + MATCH for 2D lookups.'
+              ),
+            });
+          } else if (
+            lookupDims &&
+            returnDims &&
+            (lookupDims.rows !== returnDims.rows || lookupDims.cols !== returnDims.cols)
+          ) {
+            findings.push({
+              ruleId: 'XLOOKUP_RANGE_MISMATCH',
+              severity: 'error',
+              certainty: 'fact',
+              title: t(locale, 'XLOOKUP 查詢範圍與回傳範圍大小不一致', 'XLOOKUP lookup and return range dimensions mismatch'),
+              message: t(
+                locale,
+                `確定事實：查詢範圍為 ${lookupDims.rows} 列 × ${lookupDims.cols} 欄，但回傳範圍為 ${returnDims.rows} 列 × ${returnDims.cols} 欄，兩者方向與長度必須完全相同。`,
+                `Verified fact: lookup_array is ${lookupDims.rows}x${lookupDims.cols} while return_array is ${returnDims.rows}x${returnDims.cols}; dimensions must match.`
+              ),
+              suggestion: t(
+                locale,
+                '下一步：請檢查第 2 與第 3 個參數的起始與結束儲存格（例如把 A2:A6 改成與 B2:B7 對齊的 A2:A7）。',
+                'Next step: Align the start and end positions of lookup_array and return_array so they cover the exact same length and orientation.'
+              ),
+            });
+          }
+
+          if (node.args.length === 5 && node.args[4].type !== 'OmittedArg') {
+            const staticMode = extractStaticNumber(node.args[4]);
+            if (staticMode !== null) {
+              const modeInt = Math.trunc(staticMode);
+              if (modeInt !== 0 && modeInt !== -1 && modeInt !== 1 && modeInt !== 2) {
+                findings.push({
+                  ruleId: 'XLOOKUP_INVALID_MATCH_MODE',
+                  severity: 'error',
+                  certainty: 'fact',
+                  title: t(locale, 'XLOOKUP 第 5 個參數（比對模式）數值無效', 'Invalid XLOOKUP match_mode argument'),
+                  message: t(
+                    locale,
+                    `確定事實：XLOOKUP 的比對模式僅支援 0（完全比對）、-1（小於等於最近值）、1（大於等於最近值）與 2（萬用字元），目前填入了 ${staticMode}。`,
+                    `Verified fact: XLOOKUP match_mode only accepts 0 (exact), -1 (next smaller), 1 (next larger), or 2 (wildcard); got ${staticMode}.`
+                  ),
+                  suggestion: t(
+                    locale,
+                    '下一步：若要做精確比對，請把第 5 個參數改成 0 或直接省略（XLOOKUP 預設即為完全比對）。',
+                    'Next step: Change the 5th argument to 0 for exact match, or omit it since exact match is the default.'
+                  ),
+                });
+              }
+            }
+          }
+        }
+
+        // Non-blocking practical compatibility tip for legacy Excel users
+        findings.push({
+          ruleId: 'XLOOKUP_LEGACY_COMPAT_HINT',
+          severity: 'info',
+          certainty: 'hint',
+          title: t(
+            locale,
+            'XLOOKUP 舊版 Excel 相容性提醒（Excel 365 / 2021+）',
+            'XLOOKUP Legacy Excel Compatibility Tip (Excel 365 / 2021+)'
+          ),
+          message: t(
+            locale,
+            '實務提示：XLOOKUP 支援反向查詢與找不到時自訂回傳值，但僅適用於 Excel 365、Excel 2021 以上版本與 Google Sheets。',
+            'Practical hint: XLOOKUP supports reverse lookups and custom [if_not_found] defaults, but requires Excel 365, Excel 2021+, or Google Sheets.'
+          ),
+          suggestion: t(
+            locale,
+            '下一步：若需與使用 Excel 2016 / 2019 的同事共用檔案，建議改用 INDEX + MATCH（搭配 IFERROR）替代 XLOOKUP，避免舊版出現 #NAME? 錯誤。',
+            'Next step: If sharing workbooks with Excel 2016 / 2019 users, replace XLOOKUP with INDEX + MATCH (wrapped in IFERROR) to avoid #NAME? errors.'
+          ),
+        });
       }
 
       // Rule 6 & 7: VLOOKUP classic pitfalls

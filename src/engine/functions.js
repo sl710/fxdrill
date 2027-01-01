@@ -1,5 +1,16 @@
 import { ExcelErrorCode, FormulaError, isFormulaError } from './errors.js';
 
+/** Sentinel representing an intentionally omitted optional argument (e.g. XLOOKUP(v, r1, r2, , -1)). */
+export const OMITTED_ARG = Symbol.for('fxdrill.omittedArg');
+
+/**
+ * Check if a runtime argument was omitted between commas.
+ * @param {any} val
+ */
+export function isOmittedArg(val) {
+  return val === OMITTED_ARG;
+}
+
 /**
  * Check if a runtime value is an evaluated 2D range object.
  * @param {any} val
@@ -13,6 +24,7 @@ export function isRangeValue(val) {
  * @param {any} val
  */
 export function asScalar(val) {
+  if (isOmittedArg(val)) return null;
   if (isFormulaError(val)) return val;
   if (isRangeValue(val)) {
     if (val.rows === 1 && val.cols === 1) {
@@ -411,7 +423,29 @@ function exactMatchEqual(lookupVal, candidate) {
 }
 
 /**
- * Implementations of the 14 locked FxDrill whitelist functions.
+ * Strict literal exact equality for XLOOKUP match_mode = 0 (case-insensitive for strings, no wildcards).
+ * @param {any} lookupVal
+ * @param {any} candidate
+ */
+function xlookupExactEqual(lookupVal, candidate) {
+  if (isFormulaError(candidate)) return false;
+  if (typeof lookupVal === 'string' && typeof candidate === 'string') {
+    return lookupVal.toLowerCase() === candidate.toLowerCase();
+  }
+  if (typeof lookupVal === 'number' && typeof candidate === 'number') {
+    return Math.abs(lookupVal - candidate) <= 1e-12;
+  }
+  if (typeof lookupVal === 'boolean' && typeof candidate === 'boolean') {
+    return lookupVal === candidate;
+  }
+  if ((lookupVal === null || lookupVal === '') && (candidate === null || candidate === '')) {
+    return true;
+  }
+  return false;
+}
+
+/**
+ * Implementations of the 16 locked FxDrill whitelist functions.
  * Functions marked `lazy: true` receive `(argNodes, evalNode)` instead of pre-evaluated values.
  */
 export const WHITELIST_FUNCTION_IMPLS = Object.freeze({
@@ -473,6 +507,23 @@ export const WHITELIST_FUNCTION_IMPLS = Object.freeze({
         }
       }
       return new FormulaError(ExcelErrorCode.NA, 'No IFS condition evaluated to TRUE');
+    },
+  },
+
+  IFERROR: {
+    lazy: true,
+    fn(argNodes, evalNode) {
+      if (argNodes.length !== 2) {
+        return new FormulaError(ExcelErrorCode.VALUE, 'IFERROR requires exactly 2 arguments (value, value_if_error)');
+      }
+      const primaryRaw = evalNode(argNodes[0]);
+      const primary = isRangeValue(primaryRaw) ? asScalar(primaryRaw) : primaryRaw;
+      if (isFormulaError(primary)) {
+        const fallbackRaw = evalNode(argNodes[1]);
+        const fallback = isRangeValue(fallbackRaw) ? asScalar(fallbackRaw) : fallbackRaw;
+        return isOmittedArg(fallback) ? 0 : fallback;
+      }
+      return isOmittedArg(primary) ? 0 : primary;
     },
   },
 
@@ -623,6 +674,147 @@ export const WHITELIST_FUNCTION_IMPLS = Object.freeze({
       }
       const out = table.matrix[matchedRow][colIdx - 1];
       return out === null || out === undefined ? 0 : out;
+    },
+  },
+
+  XLOOKUP: {
+    lazy: false,
+    fn(args) {
+      if (args.length < 3 || args.length > 5) {
+        return new FormulaError(
+          ExcelErrorCode.VALUE,
+          'XLOOKUP requires 3 to 5 arguments (lookup_value, lookup_array, return_array, [if_not_found], [match_mode])'
+        );
+      }
+
+      const lookupVal = asScalar(args[0]);
+      if (isFormulaError(lookupVal)) return lookupVal;
+
+      const lookupArray = args[1];
+      if (isFormulaError(lookupArray)) return lookupArray;
+      if (!isRangeValue(lookupArray)) {
+        return new FormulaError(ExcelErrorCode.VALUE, 'XLOOKUP lookup_array must be a 1D range');
+      }
+      if (lookupArray.rows > 1 && lookupArray.cols > 1) {
+        return new FormulaError(ExcelErrorCode.VALUE, 'XLOOKUP lookup_array must be a single row or single column');
+      }
+
+      const returnArray = args[2];
+      if (isFormulaError(returnArray)) return returnArray;
+      if (!isRangeValue(returnArray)) {
+        return new FormulaError(ExcelErrorCode.VALUE, 'XLOOKUP return_array must be a 1D range');
+      }
+      if (returnArray.rows > 1 && returnArray.cols > 1) {
+        return new FormulaError(ExcelErrorCode.VALUE, 'XLOOKUP return_array must be a single row or single column');
+      }
+
+      // Enforce matching 1D orientation & length (supports both vertical and horizontal reverse lookups)
+      let lookupItems;
+      let returnItems;
+      if (lookupArray.rows > 1) {
+        if (returnArray.cols !== 1 || returnArray.rows !== lookupArray.rows) {
+          return new FormulaError(
+            ExcelErrorCode.VALUE,
+            'XLOOKUP lookup_array and return_array must have the same vertical length'
+          );
+        }
+        lookupItems = lookupArray.matrix.map((r) => r[0]);
+        returnItems = returnArray.matrix.map((r) => r[0]);
+      } else if (lookupArray.cols > 1) {
+        if (returnArray.rows !== 1 || returnArray.cols !== lookupArray.cols) {
+          return new FormulaError(
+            ExcelErrorCode.VALUE,
+            'XLOOKUP lookup_array and return_array must have the same horizontal length'
+          );
+        }
+        lookupItems = lookupArray.matrix[0];
+        returnItems = returnArray.matrix[0];
+      } else {
+        if (returnArray.rows !== 1 || returnArray.cols !== 1) {
+          return new FormulaError(
+            ExcelErrorCode.VALUE,
+            'XLOOKUP lookup_array and return_array dimensions must match'
+          );
+        }
+        lookupItems = [lookupArray.matrix[0][0]];
+        returnItems = [returnArray.matrix[0][0]];
+      }
+
+      // Optional 5th argument: match_mode (0 = exact default, -1 = exact/next smaller, 1 = exact/next larger, 2 = wildcard)
+      let matchMode = 0;
+      if (args.length === 5 && !isOmittedArg(args[4])) {
+        const modeRaw = toNumber(args[4]);
+        if (isFormulaError(modeRaw)) return modeRaw;
+        matchMode = Math.trunc(modeRaw);
+        if (matchMode !== 0 && matchMode !== -1 && matchMode !== 1 && matchMode !== 2) {
+          return new FormulaError(
+            ExcelErrorCode.VALUE,
+            `XLOOKUP invalid match_mode (${matchMode}); expected 0, -1, 1, or 2`
+          );
+        }
+      }
+
+      let matchedIdx = -1;
+
+      if (matchMode === 0) {
+        for (let i = 0; i < lookupItems.length; i += 1) {
+          if (xlookupExactEqual(lookupVal, lookupItems[i])) {
+            matchedIdx = i;
+            break;
+          }
+        }
+      } else if (matchMode === 2) {
+        for (let i = 0; i < lookupItems.length; i += 1) {
+          if (exactMatchEqual(lookupVal, lookupItems[i])) {
+            matchedIdx = i;
+            break;
+          }
+        }
+      } else if (matchMode === -1) {
+        let bestSmallerIdx = -1;
+        for (let i = 0; i < lookupItems.length; i += 1) {
+          const item = lookupItems[i];
+          if (xlookupExactEqual(lookupVal, item)) {
+            matchedIdx = i;
+            break;
+          }
+          if (isFormulaError(item) || typeof item !== typeof lookupVal) continue;
+          if (compareExcelScalars(item, lookupVal) < 0) {
+            if (bestSmallerIdx === -1 || compareExcelScalars(item, lookupItems[bestSmallerIdx]) > 0) {
+              bestSmallerIdx = i;
+            }
+          }
+        }
+        if (matchedIdx === -1) matchedIdx = bestSmallerIdx;
+      } else if (matchMode === 1) {
+        let bestLargerIdx = -1;
+        for (let i = 0; i < lookupItems.length; i += 1) {
+          const item = lookupItems[i];
+          if (xlookupExactEqual(lookupVal, item)) {
+            matchedIdx = i;
+            break;
+          }
+          if (isFormulaError(item) || typeof item !== typeof lookupVal) continue;
+          if (compareExcelScalars(item, lookupVal) > 0) {
+            if (bestLargerIdx === -1 || compareExcelScalars(item, lookupItems[bestLargerIdx]) < 0) {
+              bestLargerIdx = i;
+            }
+          }
+        }
+        if (matchedIdx === -1) matchedIdx = bestLargerIdx;
+      }
+
+      if (matchedIdx >= 0) {
+        const out = returnItems[matchedIdx];
+        return out === null || out === undefined ? 0 : out;
+      }
+
+      // Not found: return custom [if_not_found] if supplied and not omitted
+      if (args.length >= 4 && !isOmittedArg(args[3])) {
+        return asScalar(args[3]);
+      }
+
+      return new FormulaError(ExcelErrorCode.NA, `XLOOKUP did not find "${lookupVal}"`);
     },
   },
 

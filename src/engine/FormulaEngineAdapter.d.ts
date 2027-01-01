@@ -1,5 +1,23 @@
 export type CellPrimitive = string | number | boolean | null;
 
+export type WhitelistedFunctionName =
+  | 'SUM'
+  | 'IF'
+  | 'IFS'
+  | 'IFERROR'
+  | 'SUMIFS'
+  | 'COUNTIFS'
+  | 'VLOOKUP'
+  | 'XLOOKUP'
+  | 'INDEX'
+  | 'MATCH'
+  | 'LEFT'
+  | 'RIGHT'
+  | 'MID'
+  | 'TRIM'
+  | 'TEXT'
+  | 'CONCAT';
+
 export interface FormulaErrorLike {
   readonly code: '#N/A' | '#VALUE!' | '#REF!' | '#DIV/0!' | '#NAME?' | '#NUM!' | '#ERROR!';
   readonly detail: string;
@@ -79,7 +97,7 @@ export interface EngineMetadata {
   name: string;
   version: string;
   license: 'MIT';
-  supportedFunctions: readonly string[];
+  supportedFunctions: readonly WhitelistedFunctionName[];
 }
 
 export interface FormulaEngineAdapter {
@@ -87,7 +105,7 @@ export interface FormulaEngineAdapter {
   readonly version: string;
   readonly license: 'MIT';
   getEngineMeta(): EngineMetadata;
-  getSupportedFunctions(): readonly string[];
+  getSupportedFunctions(): readonly WhitelistedFunctionName[];
   validateSyntax(formula: string): SyntaxValidationResult;
   extractFunctions(formula: string): string[];
   evaluate(formula: string, grid: SheetGridInput, options?: EvaluateOptions): EvaluationResult;

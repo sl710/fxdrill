@@ -101,7 +101,7 @@ export const q005VlookupExact = {
         },
         {
           formula: '=XLOOKUP(F2, A2:A7, C2:C7)',
-          expectedRuleId: 'UNSUPPORTED_FUNCTION',
+          expectedRuleId: 'XLOOKUP_LEGACY_COMPAT_HINT',
         },
       ],
     },

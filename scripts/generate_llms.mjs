@@ -13,7 +13,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { APP_CONFIG } from '../src/config/appConfig.js';
-import { WHITELISTED_FUNCTIONS } from '../src/engine/FormulaEngineAdapter.js';
+import { createDefaultFormulaEngine, WHITELISTED_FUNCTIONS } from '../src/engine/index.js';
 import { QUESTION_BANK } from '../src/data/questions/index.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -33,6 +33,7 @@ export function generateLlmsContent() {
     return `- \`${q.id}\` (${q.difficulty} | ${fns}): ${en} / ${zh}`;
   }).join('\n');
 
+  const engineMeta = createDefaultFormulaEngine().getEngineMeta();
   const functionList = WHITELISTED_FUNCTIONS.map((fn) => `\`${fn}\``).join(', ');
   const cooldownSec = Math.round(APP_CONFIG.aiDiagnostics.cooldownMs / 1000);
   const timeoutSec = Math.round(APP_CONFIG.aiDiagnostics.timeoutMs / 1000);
@@ -44,7 +45,7 @@ export function generateLlmsContent() {
 
 ## Positioning
 - **100% Free & Open Access**: No login, no paywall, no subscription, no license key, and no payment processing inside the app.
-- **License**: ${APP_CONFIG.license} License. Uses a custom, MIT-licensed safe AST formula engine (\`FormulaEngineAdapter\`) with zero external dependencies.
+- **License**: ${APP_CONFIG.license} License. Uses a custom, MIT-licensed safe AST formula engine (\`${engineMeta.name} v${engineMeta.version}\` via \`FormulaEngineAdapter\`) with zero external dependencies.
 - **Voluntary Sponsorship**: Optional static external links to Ko-fi (${APP_CONFIG.sponsorship.kofiUrl}) are provided strictly as voluntary support with no quid pro quo (${APP_CONFIG.sponsorship.disclosure['zh-TW']}).
 
 ## Core Capabilities

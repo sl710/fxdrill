@@ -6,6 +6,7 @@ import {
 } from './FormulaEngineAdapter.js';
 import { parseFormula, walkAst } from './parser.js';
 import {
+  OMITTED_ARG,
   WHITELIST_FUNCTION_IMPLS,
   asScalar,
   compareExcelScalars,
@@ -16,13 +17,13 @@ import {
 
 /**
  * Safe, zero-dependency, MIT-licensed AST formula evaluator.
- * Strictly avoids eval / new Function and enforces the 14-function FxDrill whitelist.
+ * Strictly avoids eval / new Function and enforces the 16-function FxDrill whitelist.
  */
 export class SafeAstFormulaEngine extends FormulaEngineAdapter {
   constructor() {
     super({
       name: 'FxDrill-SafeAST',
-      version: '1.0.0',
+      version: '1.2.0',
       license: 'MIT',
     });
   }
@@ -116,6 +117,9 @@ export class SafeAstFormulaEngine extends FormulaEngineAdapter {
         case 'BooleanLiteral':
           return node.value;
 
+        case 'OmittedArg':
+          return OMITTED_ARG;
+
         case 'CellRef':
           return grid.getCell(node.ref.col, node.ref.row);
 
@@ -208,7 +212,7 @@ export class SafeAstFormulaEngine extends FormulaEngineAdapter {
           if (!WHITELIST_SET.has(fnName)) {
             return new FormulaError(
               ExcelErrorCode.NAME,
-              `Function "${fnName}" is not in the FxDrill 14-function whitelist`
+              `Function "${fnName}" is not in the FxDrill 16-function whitelist`
             );
           }
           const impl = WHITELIST_FUNCTION_IMPLS[fnName];

@@ -67,7 +67,7 @@ export const LEGAL_PAGES = Object.freeze({
         },
         {
           heading: '2. 教學用途與免責聲明',
-          body: '本工具依現況提供，旨在協助練習 14 個核心 Excel 函數之邏輯與實務陷阱。雖然引擎力求對齊 Microsoft Excel 行為，仍不對實際商業財務決策或外部試算表差異承擔法律責任。',
+          body: '本工具依現況提供，旨在協助練習 16 個核心 Excel 函數之邏輯與實務陷阱。雖然引擎力求對齊 Microsoft Excel 行為，仍不對實際商業財務決策或外部試算表差異承擔法律責任。',
         },
         {
           heading: '3. 合理使用與防爆量機制',
@@ -90,7 +90,7 @@ export const LEGAL_PAGES = Object.freeze({
         },
         {
           heading: '2. Educational Use & As-Is Disclaimer',
-          body: 'FxDrill is provided "AS IS" for practicing core Excel formulas and diagnostics. While we closely match standard Microsoft Excel behavior across the 14 supported functions, we provide no warranty for production financial or business reporting.',
+          body: 'FxDrill is provided "AS IS" for practicing core Excel formulas and diagnostics. While we closely match standard Microsoft Excel behavior across the 16 supported functions, we provide no warranty for production financial or business reporting.',
         },
         {
           heading: '3. Fair Use & Safety Limits',
@@ -111,8 +111,8 @@ export const LEGAL_PAGES = Object.freeze({
       updated: '最後更新：2027-01-01',
       sections: [
         {
-          heading: 'Q1：為什麼某些函數（如 XLOOKUP、SUMIF）無法執行？',
-          body: 'FxDrill 採用自建 MIT 授權安全 AST 引擎，刻意聚焦於跨版本相容性最高的 14 個職場核心函數：SUM、IF、IFS、SUMIFS、COUNTIFS、VLOOKUP、INDEX、MATCH、LEFT、RIGHT、MID、TRIM、TEXT、CONCAT。使用 INDEX + MATCH 即可完美取代 XLOOKUP，SUMIFS / COUNTIFS 亦可完全涵蓋單條件需求。',
+          heading: 'Q1：為什麼某些函數（如 SUMIF、HLOOKUP）無法執行？',
+          body: 'FxDrill 採用自建 MIT 授權安全 AST 引擎，刻意聚焦於最實用的 16 個職場核心函數：SUM、IF、IFS、IFERROR、SUMIFS、COUNTIFS、VLOOKUP、XLOOKUP、INDEX、MATCH、LEFT、RIGHT、MID、TRIM、TEXT、CONCAT。使用 SUMIFS / COUNTIFS 可完整涵蓋單條件與多條件需求，XLOOKUP 與 INDEX + MATCH 亦可取代傳統 HLOOKUP。',
         },
         {
           heading: 'Q2：換電腦或清除瀏覽器快取後，刷題進度會不見嗎？',
@@ -134,8 +134,8 @@ export const LEGAL_PAGES = Object.freeze({
       updated: 'Last updated: 2027-01-01',
       sections: [
         {
-          heading: 'Q1: Why are functions like XLOOKUP or SUMIF not enabled?',
-          body: 'FxDrill runs a custom MIT-licensed safe AST engine focused on 14 universally compatible workplace functions: SUM, IF, IFS, SUMIFS, COUNTIFS, VLOOKUP, INDEX, MATCH, LEFT, RIGHT, MID, TRIM, TEXT, and CONCAT. Use INDEX + MATCH for left-lookups across every Excel version, and SUMIFS / COUNTIFS for both single- and multi-criteria summaries.',
+          heading: 'Q1: Why are functions like SUMIF or HLOOKUP not enabled?',
+          body: 'FxDrill runs a custom MIT-licensed safe AST engine focused on 16 core workplace functions: SUM, IF, IFS, IFERROR, SUMIFS, COUNTIFS, VLOOKUP, XLOOKUP, INDEX, MATCH, LEFT, RIGHT, MID, TRIM, TEXT, and CONCAT. Use SUMIFS / COUNTIFS for both single- and multi-criteria summaries, and XLOOKUP or INDEX + MATCH instead of HLOOKUP.',
         },
         {
           heading: 'Q2: How do I transfer my drill progress to another device?',

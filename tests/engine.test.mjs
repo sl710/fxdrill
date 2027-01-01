@@ -39,10 +39,12 @@ const SAMPLE_GRID = {
   },
 };
 
-test('Engine metadata enforces MIT license and exact 14 whitelisted functions', () => {
+test('Engine metadata enforces MIT license and exact 16 whitelisted functions', () => {
   const meta = engine.getEngineMeta();
   assert.equal(meta.license, 'MIT');
-  assert.equal(meta.supportedFunctions.length, 14);
+  assert.equal(meta.supportedFunctions.length, 16);
+  assert.ok(meta.supportedFunctions.includes('IFERROR'));
+  assert.ok(meta.supportedFunctions.includes('XLOOKUP'));
   assert.deepEqual([...meta.supportedFunctions], [...WHITELISTED_FUNCTIONS]);
 });
 
@@ -132,15 +134,94 @@ test('13 & 14. TEXT formats numbers/percentages/dates and CONCAT joins scalars +
   assert.equal(engine.evaluate('=CONCAT(A2:B2, "-", D2)', SAMPLE_GRID).value, 'A-01North-1000');
 });
 
+test('15. IFERROR supports lazy evaluation and catches all Excel runtime error codes', () => {
+  // Lazy evaluation: 2nd argument (1/0) must NOT be evaluated when 1st argument succeeds
+  const lazyOk = engine.evaluate('=IFERROR(D2/2, 1/H1)', SAMPLE_GRID);
+  assert.equal(lazyOk.ok, true);
+  assert.equal(lazyOk.value, 500);
+
+  // Preserves valid falsy scalar outputs (0, FALSE, empty string) without triggering fallback
+  assert.equal(engine.evaluate('=IFERROR(H1, 999)', SAMPLE_GRID).value, 0);
+  assert.equal(engine.evaluate('=IFERROR(D2<0, "Err")', SAMPLE_GRID).value, false);
+
+  // Catches #DIV/0!, #N/A, #VALUE!, #REF!, #NUM!, #NAME?
+  assert.equal(engine.evaluate('=IFERROR(D2/H1, "DivZero")', SAMPLE_GRID).value, 'DivZero');
+  assert.equal(engine.evaluate('=IFERROR(VLOOKUP("Z-99", A2:D5, 2, FALSE), "Missing")', SAMPLE_GRID).value, 'Missing');
+  assert.equal(engine.evaluate('=IFERROR(B2 + 1, 0)', SAMPLE_GRID).value, 0);
+  assert.equal(engine.evaluate('=IFERROR(VLOOKUP("A-01", A2:B5, 5, FALSE), "BadRef")', SAMPLE_GRID).value, 'BadRef');
+  assert.equal(engine.evaluate('=IFERROR(10^1000, -1)', SAMPLE_GRID).value, -1);
+  assert.equal(engine.evaluate('=IFERROR(HLOOKUP("A-01", A2:D5, 2, FALSE), "BadName")', SAMPLE_GRID).value, 'BadName');
+
+  // Wrong argument count -> #VALUE!
+  const badArity = engine.evaluate('=IFERROR(D2)', SAMPLE_GRID);
+  assert.equal(badArity.ok, false);
+  assert.equal(badArity.errorCode, ExcelErrorCode.VALUE);
+});
+
+test('16. XLOOKUP supports exact match, custom if_not_found, vertical/horizontal reverse lookup, and match_mode', () => {
+  // Exact vertical forward lookup (default match_mode = 0)
+  const forward = engine.evaluate('=XLOOKUP("A-04", A2:A5, D2:D5)', SAMPLE_GRID);
+  assert.equal(forward.ok, true);
+  assert.equal(forward.value, 2500);
+
+  // Exact vertical reverse (leftward) lookup
+  const reverseVert = engine.evaluate('=XLOOKUP("Pending", C2:C5, A2:A5)', SAMPLE_GRID);
+  assert.equal(reverseVert.ok, true);
+  assert.equal(reverseVert.value, 'A-03');
+
+  // Exact horizontal forward & reverse (upward) lookup
+  const horizForward = engine.evaluate('=XLOOKUP("Amount", A1:F1, A2:F2)', SAMPLE_GRID);
+  assert.equal(horizForward.ok, true);
+  assert.equal(horizForward.value, 1000);
+
+  const horizReverse = engine.evaluate('=XLOOKUP(1000, A2:F2, A1:F1)', SAMPLE_GRID);
+  assert.equal(horizReverse.ok, true);
+  assert.equal(horizReverse.value, 'Amount');
+
+  // Not found: omitted [if_not_found] returns #N/A; custom [if_not_found] returns fallback value
+  const missingNa = engine.evaluate('=XLOOKUP("Z-99", A2:A5, D2:D5)', SAMPLE_GRID);
+  assert.equal(missingNa.ok, false);
+  assert.equal(missingNa.errorCode, ExcelErrorCode.NA);
+
+  const missingCustom = engine.evaluate('=XLOOKUP("Z-99", A2:A5, D2:D5, "查無資料")', SAMPLE_GRID);
+  assert.equal(missingCustom.ok, true);
+  assert.equal(missingCustom.value, '查無資料');
+
+  const missingZero = engine.evaluate('=XLOOKUP("Z-99", A2:A5, D2:D5, 0)', SAMPLE_GRID);
+  assert.equal(missingZero.ok, true);
+  assert.equal(missingZero.value, 0);
+
+  // match_mode: -1 (exact or next smaller), 1 (exact or next larger), 2 (wildcard), including omitted 4th arg
+  assert.equal(engine.evaluate('=XLOOKUP(750, H1:H5, I1:I5, "None", -1)', SAMPLE_GRID).value, 'Tier3');
+  assert.equal(engine.evaluate('=XLOOKUP(750, H1:H5, I1:I5, , -1)', SAMPLE_GRID).value, 'Tier3');
+  assert.equal(engine.evaluate('=XLOOKUP(750, H1:H5, I1:I5, "None", 1)', SAMPLE_GRID).value, 'Tier4');
+  assert.equal(engine.evaluate('=XLOOKUP("*Carol*", F2:F5, A2:A5, "None", 2)', SAMPLE_GRID).value, 'A-03');
+
+  // Omitted 4th arg with match_mode when not found -> #N/A
+  const omittedFallbackNa = engine.evaluate('=XLOOKUP(-50, H1:H5, I1:I5, , -1)', SAMPLE_GRID);
+  assert.equal(omittedFallbackNa.ok, false);
+  assert.equal(omittedFallbackNa.errorCode, ExcelErrorCode.NA);
+
+  // Combined IFERROR + XLOOKUP
+  const combined = engine.evaluate('=IFERROR(XLOOKUP("Z-99", A2:A5, D2:D5), "CaughtNA")', SAMPLE_GRID);
+  assert.equal(combined.ok, true);
+  assert.equal(combined.value, 'CaughtNA');
+
+  // Dimension mismatch / 2D range / invalid match_mode -> #VALUE!
+  assert.equal(engine.evaluate('=XLOOKUP("A-01", A2:A5, D2:D4)', SAMPLE_GRID).errorCode, ExcelErrorCode.VALUE);
+  assert.equal(engine.evaluate('=XLOOKUP("A-01", A2:B5, D2:D5)', SAMPLE_GRID).errorCode, ExcelErrorCode.VALUE);
+  assert.equal(engine.evaluate('=XLOOKUP("A-01", A2:A5, D2:D5, "None", 3)', SAMPLE_GRID).errorCode, ExcelErrorCode.VALUE);
+});
+
 test('Operators, precedence, percentages, and security boundaries work properly', () => {
   assert.equal(engine.evaluate('=10 + 2 * 3^2', SAMPLE_GRID).value, 28);
   assert.equal(engine.evaluate('=200 * 15%', SAMPLE_GRID).value, 30);
   assert.equal(engine.evaluate('="Hello" & " " & "FxDrill"', SAMPLE_GRID).value, 'Hello FxDrill');
 
   // Non-whitelisted function must return #NAME?
-  const xlookup = engine.evaluate('=XLOOKUP("A-01", A2:A5, D2:D5)', SAMPLE_GRID);
-  assert.equal(xlookup.ok, false);
-  assert.equal(xlookup.errorCode, ExcelErrorCode.NAME);
+  const hlookup = engine.evaluate('=HLOOKUP("A-01", A2:D5, 2, FALSE)', SAMPLE_GRID);
+  assert.equal(hlookup.ok, false);
+  assert.equal(hlookup.errorCode, ExcelErrorCode.NAME);
 
   // Oversized formula rejected
   const hugeFormula = '=' + '1+'.repeat(300) + '1';
@@ -192,6 +273,34 @@ test('Layer 1 detects full-width characters and Layer 3 fallback returns clean r
   assert.ok(fallback.fallback.versionCompatibility.includes('XLOOKUP'));
 });
 
+test('Layer 1 static rules accept IFERROR & XLOOKUP without UNSUPPORTED_FUNCTION and give helpful guidance', () => {
+  const okIferror = runLayer1StaticRules({
+    formula: '=IFERROR(VLOOKUP(E2, A2:D7, 3, FALSE), "無資料")',
+    locale: 'zh-TW',
+  });
+  assert.equal(okIferror.some((f) => f.ruleId === 'UNSUPPORTED_FUNCTION'), false);
+
+  const okXlookup = runLayer1StaticRules({
+    formula: '=XLOOKUP(E2, B2:B7, A2:A7, "查無資料")',
+    locale: 'zh-TW',
+  });
+  assert.equal(okXlookup.some((f) => f.ruleId === 'UNSUPPORTED_FUNCTION'), false);
+  const compatHint = okXlookup.find((f) => f.ruleId === 'XLOOKUP_LEGACY_COMPAT_HINT');
+  assert.ok(compatHint, 'Expected legacy Excel compatibility hint for XLOOKUP');
+  assert.equal(compatHint.certainty, 'hint');
+  assert.ok(compatHint.suggestion.includes('下一步：'));
+  assert.ok(compatHint.suggestion.includes('INDEX + MATCH'));
+
+  const badIferror = runLayer1StaticRules({ formula: '=IFERROR(A2/B2)', locale: 'zh-TW' });
+  assert.ok(badIferror.some((f) => f.ruleId === 'IFERROR_INVALID_ARGS' && f.suggestion.includes('下一步：')));
+
+  const badXlookupRange = runLayer1StaticRules({ formula: '=XLOOKUP(E2, B2:B7, A2:A6)', locale: 'zh-TW' });
+  assert.ok(badXlookupRange.some((f) => f.ruleId === 'XLOOKUP_RANGE_MISMATCH' && f.suggestion.includes('下一步：')));
+
+  const badXlookupMode = runLayer1StaticRules({ formula: '=XLOOKUP(E2, B2:B7, A2:A7, "無", 9)', locale: 'zh-TW' });
+  assert.ok(badXlookupMode.some((f) => f.ruleId === 'XLOOKUP_INVALID_MATCH_MODE' && f.suggestion.includes('下一步：')));
+});
+
 test('Layer 1 static error findings in zh-TW always include a plain-language next-step suggestion', () => {
   const sampleCases = [
     '',
@@ -199,7 +308,10 @@ test('Layer 1 static error findings in zh-TW always include a plain-language nex
     '=SUMIFS(D2:D9，B2:B9，"台北")',
     '=SUMIFS(D2:D9, B2:B9, "台北)',
     '=SUMIFS(D2:D9, B2:B9, "台北"',
+    '=HLOOKUP(E2, A2:D7, 2, FALSE)',
+    '=IFERROR(D2/H1)',
     '=XLOOKUP(E2, B2:B7, A2:A7)',
+    '=XLOOKUP(E2, B2:B7, A2:A6)',
     '=VLOOKUP(E2, A2:B7, 5, FALSE)',
     '=MATCH(E2, B2:B7)',
     '=SUMIFS(D2:D9, B2:B8, "台北")',

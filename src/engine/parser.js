@@ -186,7 +186,13 @@ export function parseFormula(rawFormula, options = {}) {
         const args = [];
         if (peek().type !== TokenType.RPAREN) {
           while (true) {
-            if (peek().type === TokenType.COMMA || peek().type === TokenType.RPAREN) {
+            if (peek().type === TokenType.COMMA) {
+              // Allow omitted optional argument between commas (e.g. XLOOKUP(v, r1, r2, , -1))
+              const commaTok = advance();
+              args.push({ type: 'OmittedArg', start: commaTok.start, end: commaTok.start });
+              continue;
+            }
+            if (peek().type === TokenType.RPAREN) {
               throw new FormulaSyntaxError(
                 'EMPTY_ARGUMENT',
                 `Empty argument in function ${identTok.value}()`,

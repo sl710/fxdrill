@@ -90,7 +90,7 @@ export const q002IndexMatchLookup = {
       commonMistakes: [
         {
           formula: '=XLOOKUP(E2, B2:B7, A2:A7)',
-          expectedRuleId: 'UNSUPPORTED_FUNCTION',
+          expectedRuleId: 'XLOOKUP_LEGACY_COMPAT_HINT',
         },
         {
           formula: '=INDEX(A2:A7, MATCH(E2, B2:B7))',
@@ -181,7 +181,7 @@ export const q002IndexMatchLookup = {
       commonMistakes: [
         {
           formula: '=XLOOKUP(E2, B2:B7, A2:A7)',
-          expectedRuleId: 'UNSUPPORTED_FUNCTION',
+          expectedRuleId: 'XLOOKUP_LEGACY_COMPAT_HINT',
         },
         {
           formula: '=INDEX(A2:A7, MATCH(E2, B2:B7))',

@@ -1,16 +1,18 @@
 import { isFormulaError } from './errors.js';
 
 /**
- * Locked 14 core Excel functions supported by FxDrill V1.
+ * Locked 16 core Excel functions supported by FxDrill V1.2+.
  * Any function outside this whitelist returns #NAME? and triggers Layer 1 guidance.
  */
 export const WHITELISTED_FUNCTIONS = Object.freeze([
   'SUM',
   'IF',
   'IFS',
+  'IFERROR',
   'SUMIFS',
   'COUNTIFS',
   'VLOOKUP',
+  'XLOOKUP',
   'INDEX',
   'MATCH',
   'LEFT',

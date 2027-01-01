@@ -4,12 +4,12 @@
 
 ## Positioning
 - **100% Free & Open Access**: No login, no paywall, no subscription, no license key, and no payment processing inside the app.
-- **License**: MIT License. Uses a custom, MIT-licensed safe AST formula engine (`FormulaEngineAdapter`) with zero external dependencies.
+- **License**: MIT License. Uses a custom, MIT-licensed safe AST formula engine (`FxDrill-SafeAST v1.2.0` via `FormulaEngineAdapter`) with zero external dependencies.
 - **Voluntary Sponsorship**: Optional static external links to Ko-fi (https://ko-fi.com/lowkeylab) are provided strictly as voluntary support with no quid pro quo (純自願贊助、無對價關係（全站功能皆免費開放）).
 
 ## Core Capabilities
 - **Bilingual Business Scenarios (`zh-TW` / `en-US`)**: Switching languages synchronously swaps the UI, workplace scenarios, spreadsheet datasets, and verification test cases.
-- **14 Core Whitelisted Excel Functions**: `SUM`, `IF`, `IFS`, `SUMIFS`, `COUNTIFS`, `VLOOKUP`, `INDEX`, `MATCH`, `LEFT`, `RIGHT`, `MID`, `TRIM`, `TEXT`, `CONCAT`.
+- **16 Core Whitelisted Excel Functions**: `SUM`, `IF`, `IFS`, `IFERROR`, `SUMIFS`, `COUNTIFS`, `VLOOKUP`, `XLOOKUP`, `INDEX`, `MATCH`, `LEFT`, `RIGHT`, `MID`, `TRIM`, `TEXT`, `CONCAT`.
 - **3-Layer Cost-Safe Formula Diagnostics**:
   1. **Layer 1 (Offline Rules & Local Cache)**: Zero-cost, zero-latency deterministic syntax & Excel pitfall rules distinguishing verified facts from hints.
   2. **Layer 2 (Cloudflare Worker `/api/diagnose`)**: Free-tier Groq with automatic Gemini Flash failover, strict CORS whitelist, 8s timeout, 10s client cooldown, and 10 free requests/day cap.
