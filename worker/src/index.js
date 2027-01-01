@@ -30,7 +30,7 @@ export const WORKER_LIMITS = Object.freeze({
   UPSTREAM_TIMEOUT_MS: 8000,
 });
 
-const DEFAULT_GROQ_MODEL = 'llama-3.1-8b-instant';
+const DEFAULT_GROQ_MODEL = 'openai/gpt-oss-120b';
 const DEFAULT_GEMINI_MODEL = 'gemini-2.0-flash';
 
 /**
@@ -180,7 +180,7 @@ async function callGroqProvider(prompt, env, fetchImpl, timeoutMs) {
         body: JSON.stringify({
           model,
           temperature: 0.2,
-          max_tokens: 260,
+          max_tokens: 800,
           messages: [
             { role: 'system', content: prompt.system },
             { role: 'user', content: prompt.user },

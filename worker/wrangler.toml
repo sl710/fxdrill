@@ -9,7 +9,7 @@ routes = [
 ]
 
 [vars]
-GROQ_MODEL = "llama-3.1-8b-instant"
+GROQ_MODEL = "openai/gpt-oss-120b"
 GEMINI_MODEL = "gemini-2.0-flash"
 
 # Secrets must NEVER be placed in this file.
