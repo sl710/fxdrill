@@ -20,13 +20,13 @@ import { escapeHtml, formatDisplayValue, renderSpreadsheetHtml } from './spreads
  * @param {'compact' | 'full'} variant
  */
 function renderSponsorLinks(locale, variant = 'full') {
-  const { buyMeACoffeeUrl, kofiUrl, disclosure } = APP_CONFIG.sponsorship;
+  const { kofiUrl, disclosure } = APP_CONFIG.sponsorship;
   const note = disclosure[locale];
   if (variant === 'compact') {
     return `
       <a
         class="nav-sponsor-link"
-        href="${buyMeACoffeeUrl}"
+        href="${kofiUrl}"
         target="_blank"
         rel="noopener noreferrer"
         title="${escapeHtml(note)}"
@@ -41,9 +41,6 @@ function renderSponsorLinks(locale, variant = 'full') {
   return `
     <div class="sponsor-links-group">
       <div class="sponsor-anchors">
-        <a class="sponsor-ext-link" href="${buyMeACoffeeUrl}" target="_blank" rel="noopener noreferrer">
-          ☕ Buy Me a Coffee ↗
-        </a>
         <a class="sponsor-ext-link" href="${kofiUrl}" target="_blank" rel="noopener noreferrer">
           💛 Ko-fi ↗
         </a>

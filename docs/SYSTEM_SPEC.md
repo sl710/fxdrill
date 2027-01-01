@@ -10,7 +10,7 @@ FxDrill 是一款全免費、零金流、零售後壓力的中英雙語 Excel �
 ### 1.1 硬性合規限制
 1. **命名一致性**：全專案（HTML Title、Metadata、`docs/`、`package.json`、`public/llms.txt`）統一使用 **FxDrill**，不得殘留舊暫定名。
 2. **零金流與無付費牆**：禁止存在任何金流串接、License 驗證、付費彈窗、登入牆或免費/Pro 權限分級，亦不設 `/refund` 頁面。
-3. **純靜態贊助入口**：僅在「頂部導覽列右側（極簡低調）」、「頁尾」與「完成解題卡片」提供靜態外部超連結（`<a href="..." target="_blank" rel="noopener noreferrer">`）導向 Buy Me a Coffee / Ko-fi，並清楚標示「純自願贊助、無對價關係」（EN: "Voluntary support only — no paid features or quid pro quo"）。
+3. **純靜態贊助入口**：僅在「頂部導覽列右側（極簡低調）」、「頁尾」與「完成解題卡片」提供靜態外部超連結（`<a href="..." target="_blank" rel="noopener noreferrer">`）導向 Ko-fi，並清楚標示「純自願贊助、無對價關係」（EN: "Voluntary support only — no paid features or quid pro quo"）。
 4. **MIT 商業相容引擎**：嚴禁引入 HyperFormula（GPLv3）。所有公式解析與求值皆經由 `FormulaEngineAdapter` 介面隔離，底層採用自建零依賴、MIT 授權的安全 AST 求值器。
 5. **潔淨法務路由**：僅提供 `/privacy`、`/terms`、`/support`。
 

@@ -5,7 +5,7 @@
 ## Positioning
 - **100% Free & Open Access**: No login, no paywall, no subscription, no license key, and no payment processing inside the app.
 - **License**: MIT License. Uses a custom, MIT-licensed safe AST formula engine (`FormulaEngineAdapter`) with zero external dependencies.
-- **Voluntary Sponsorship**: Optional static external links to Buy Me a Coffee (https://buymeacoffee.com/lowkeylab) and Ko-fi (https://ko-fi.com/lowkeylab) are provided strictly as voluntary support with no quid pro quo (純自願贊助、無對價關係（全站功能皆免費開放）).
+- **Voluntary Sponsorship**: Optional static external links to Ko-fi (https://ko-fi.com/lowkeylab) are provided strictly as voluntary support with no quid pro quo (純自願贊助、無對價關係（全站功能皆免費開放）).
 
 ## Core Capabilities
 - **Bilingual Business Scenarios (`zh-TW` / `en-US`)**: Switching languages synchronously swaps the UI, workplace scenarios, spreadsheet datasets, and verification test cases.

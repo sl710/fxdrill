@@ -70,7 +70,6 @@ export const APP_CONFIG = Object.freeze({
   }),
   sponsorship: Object.freeze({
     // Pure static external links only — strictly voluntary, no quid pro quo.
-    buyMeACoffeeUrl: 'https://buymeacoffee.com/lowkeylab',
     kofiUrl: 'https://ko-fi.com/lowkeylab',
     placements: Object.freeze(['navbar-right', 'footer', 'solved-card']),
     disclosure: Object.freeze({

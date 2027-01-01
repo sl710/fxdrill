@@ -26,7 +26,7 @@ export const LEGAL_PAGES = Object.freeze({
         },
         {
           heading: '4. 外部贊助連結',
-          body: '本站於導覽列、頁尾與完題卡片提供連往 Buy Me a Coffee 與 Ko-fi 之純靜態外部超連結。點擊後將離開本站，外部平台之隱私條款依各該服務商規定為準。',
+          body: '本站於導覽列、頁尾與完題卡片提供連往 Ko-fi 之純靜態外部超連結。點擊後將離開本站，外部平台之隱私條款依各該服務商規定為準。',
         },
       ],
     },
@@ -49,7 +49,7 @@ export const LEGAL_PAGES = Object.freeze({
         },
         {
           heading: '4. External Voluntary Support Links',
-          body: 'FxDrill includes static outbound links to Buy Me a Coffee and Ko-fi. Visiting those third-party sites is governed by their respective privacy policies.',
+          body: 'FxDrill includes static outbound links to Ko-fi. Visiting those third-party sites is governed by their respective privacy policies.',
         },
       ],
     },
@@ -75,7 +75,7 @@ export const LEGAL_PAGES = Object.freeze({
         },
         {
           heading: '4. 自願贊助聲明（無對價關係）',
-          body: `透過外部連結（Buy Me a Coffee / Ko-fi）給予作者之任何贊助均屬「${APP_CONFIG.sponsorship.disclosure['zh-TW']}」，不構成商品買賣、服務訂閱、專屬客服或任何功能解鎖承諾。`,
+          body: `透過外部連結（Ko-fi）給予作者之任何贊助均屬「${APP_CONFIG.sponsorship.disclosure['zh-TW']}」，不構成商品買賣、服務訂閱、專屬客服或任何功能解鎖承諾。`,
         },
       ],
     },
@@ -98,7 +98,7 @@ export const LEGAL_PAGES = Object.freeze({
         },
         {
           heading: '4. Voluntary Support (No Quid Pro Quo)',
-          body: `Any voluntary contribution via external Buy Me a Coffee or Ko-fi links is strictly "${APP_CONFIG.sponsorship.disclosure['en-US']}". Contributions do not purchase software licenses, premium features, or SLA support.`,
+          body: `Any voluntary contribution via external Ko-fi links is strictly "${APP_CONFIG.sponsorship.disclosure['en-US']}". Contributions do not purchase software licenses, premium features, or SLA support.`,
         },
       ],
     },

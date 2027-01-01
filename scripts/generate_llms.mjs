@@ -45,7 +45,7 @@ export function generateLlmsContent() {
 ## Positioning
 - **100% Free & Open Access**: No login, no paywall, no subscription, no license key, and no payment processing inside the app.
 - **License**: ${APP_CONFIG.license} License. Uses a custom, MIT-licensed safe AST formula engine (\`FormulaEngineAdapter\`) with zero external dependencies.
-- **Voluntary Sponsorship**: Optional static external links to Buy Me a Coffee (${APP_CONFIG.sponsorship.buyMeACoffeeUrl}) and Ko-fi (${APP_CONFIG.sponsorship.kofiUrl}) are provided strictly as voluntary support with no quid pro quo (${APP_CONFIG.sponsorship.disclosure['zh-TW']}).
+- **Voluntary Sponsorship**: Optional static external links to Ko-fi (${APP_CONFIG.sponsorship.kofiUrl}) are provided strictly as voluntary support with no quid pro quo (${APP_CONFIG.sponsorship.disclosure['zh-TW']}).
 
 ## Core Capabilities
 - **Bilingual Business Scenarios (\`zh-TW\` / \`en-US\`)**: Switching languages synchronously swaps the UI, workplace scenarios, spreadsheet datasets, and verification test cases.

@@ -3,7 +3,7 @@
 
 ## 已鎖定架構決策
 - **專案更名**：由原暫定名 SheetCraft 正式定案為 **FxDrill**（避免撞名）。
-- **商業模式**：全免費開放，免登入、零金流。僅以靜態外連導向 Buy Me a Coffee / Ko-fi（純自願贊助、無對價關係）。
+- **商業模式**：全免費開放，免登入、零金流。僅以靜態外連導向 Ko-fi（純自願贊助、無對價關係）。
 - **已移除範圍**：買斷收費、Paywall、Lemon Squeezy License API、`Restore Purchase`、`/refund` 頁面。
 - **核心引擎**：獨立 `FormulaEngineAdapter` 介面 + MIT 授權自建安全 AST（`FxDrill-SafeAST v1.0.0`，禁用 HyperFormula），鎖定 14 個白名單函數。
 - **託管與部署架構**：
