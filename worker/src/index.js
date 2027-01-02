@@ -27,6 +27,10 @@ export const ALLOWED_QUESTION_IDS = Object.freeze([
   'q010-xlookup-reverse',
   'q011-iferror-div-margin',
   'q012-xlookup-iferror-combo',
+  'q013-round-margin',
+  'q014-sumproduct-weighted',
+  'q015-if-sumifs-commission',
+  'q016-clean-lookup-combo',
 ]);
 
 const ALLOWED_QUESTION_SET = new Set(ALLOWED_QUESTION_IDS);

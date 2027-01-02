@@ -46,7 +46,7 @@ export function parseFormula(rawFormula, options = {}) {
 
   function parseComparison(depth) {
     checkDepth(depth, peek());
-    let left = parseConcat(depth + 1);
+    let left = parseConcat(depth);
     while (
       peek().type === TokenType.OP &&
       (peek().value === '=' ||
@@ -57,7 +57,7 @@ export function parseFormula(rawFormula, options = {}) {
         peek().value === '>=')
     ) {
       const op = advance();
-      const right = parseConcat(depth + 1);
+      const right = parseConcat(depth);
       left = { type: 'BinaryOp', operator: op.value, left, right, start: left.start, end: right.end };
     }
     return left;
@@ -65,10 +65,10 @@ export function parseFormula(rawFormula, options = {}) {
 
   function parseConcat(depth) {
     checkDepth(depth, peek());
-    let left = parseAdditive(depth + 1);
+    let left = parseAdditive(depth);
     while (peek().type === TokenType.OP && peek().value === '&') {
       const op = advance();
-      const right = parseAdditive(depth + 1);
+      const right = parseAdditive(depth);
       left = { type: 'BinaryOp', operator: op.value, left, right, start: left.start, end: right.end };
     }
     return left;
@@ -76,10 +76,10 @@ export function parseFormula(rawFormula, options = {}) {
 
   function parseAdditive(depth) {
     checkDepth(depth, peek());
-    let left = parseMultiplicative(depth + 1);
+    let left = parseMultiplicative(depth);
     while (peek().type === TokenType.OP && (peek().value === '+' || peek().value === '-')) {
       const op = advance();
-      const right = parseMultiplicative(depth + 1);
+      const right = parseMultiplicative(depth);
       left = { type: 'BinaryOp', operator: op.value, left, right, start: left.start, end: right.end };
     }
     return left;
@@ -87,10 +87,10 @@ export function parseFormula(rawFormula, options = {}) {
 
   function parseMultiplicative(depth) {
     checkDepth(depth, peek());
-    let left = parsePower(depth + 1);
+    let left = parsePower(depth);
     while (peek().type === TokenType.OP && (peek().value === '*' || peek().value === '/')) {
       const op = advance();
-      const right = parsePower(depth + 1);
+      const right = parsePower(depth);
       left = { type: 'BinaryOp', operator: op.value, left, right, start: left.start, end: right.end };
     }
     return left;
@@ -98,10 +98,10 @@ export function parseFormula(rawFormula, options = {}) {
 
   function parsePower(depth) {
     checkDepth(depth, peek());
-    let left = parseUnary(depth + 1);
+    let left = parseUnary(depth);
     while (peek().type === TokenType.OP && peek().value === '^') {
       const op = advance();
-      const right = parseUnary(depth + 1);
+      const right = parseUnary(depth);
       left = { type: 'BinaryOp', operator: op.value, left, right, start: left.start, end: right.end };
     }
     return left;
@@ -114,12 +114,12 @@ export function parseFormula(rawFormula, options = {}) {
       const operand = parseUnary(depth + 1);
       return { type: 'UnaryOp', operator: op.value, operand, start: op.start, end: operand.end };
     }
-    return parsePostfix(depth + 1);
+    return parsePostfix(depth);
   }
 
   function parsePostfix(depth) {
     checkDepth(depth, peek());
-    let node = parsePrimary(depth + 1);
+    let node = parsePrimary(depth);
     while (peek().type === TokenType.OP && peek().value === '%') {
       const op = advance();
       node = { type: 'PostfixPercent', operand: node, start: node.start, end: op.end };

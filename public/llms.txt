@@ -16,7 +16,7 @@
   3. **Layer 3 (Offline Reference Fallback)**: Seamless fallback to built-in reference solutions and Excel version compatibility notes on HTTP 429, timeout, offline state, or daily cap reached.
 - **Local-First Progress**: Solved drills, daily streaks, and bilingual drafts are stored strictly in browser `localStorage` (`fxdrill_progress_v1`) with JSON export/import.
 
-## Seed Question Bank (12 Bilingual Drills)
+## Seed Question Bank (16 Bilingual Drills)
 - `q001-sumifs-revenue` (beginner | SUMIFS): Multi-Criteria Qualified Invoice Revenue / 多條件門市團購營收彙總
 - `q002-index-match-lookup` (intermediate | INDEX, MATCH): Left Lookup: Match Part Code to Supplier / 反向查表：依商品編號找出左側供應商
 - `q003-text-cleaning-ifs` (intermediate | TRIM, LEFT, IFS, TEXT, CONCAT): CRM Account Code Cleanup & ARR Tier Tagging / 髒資料清理與業績分級標籤自動產生
@@ -29,6 +29,10 @@
 - `q010-xlookup-reverse` (intermediate | XLOOKUP): Modern Reverse Lookup with XLOOKUP & Custom Fallback / 現代反向查表：用 XLOOKUP 往左查負責人並自訂查無提示
 - `q011-iferror-div-margin` (beginner | IFERROR): Zero-Safe Quota Attainment Rate with IFERROR / 毛利率除以零防呆：用 IFERROR 避開 #DIV/0!
 - `q012-xlookup-iferror-combo` (advanced | SUMIFS, XLOOKUP, IFERROR): Advanced Combo: Approved Budget Utilization (SUMIFS + XLOOKUP + IFERROR) / 進階綜合：彙總已成交業績並查表計算部別達成率
+- `q013-round-margin` (beginner | ROUND): Rounded Gross Margin Rate with ROUND / 含稅報價四捨五入：用 ROUND 消除發票尾差
+- `q014-sumproduct-weighted` (intermediate | SUMPRODUCT): Weighted Vendor Score Without Helper Columns (SUMPRODUCT) / 免輔助欄算總營收：用 SUMPRODUCT 一次乘積加總
+- `q015-if-sumifs-commission` (intermediate | IF, SUMIFS): Approved Overtime Stipend Check (IF + SUMIFS) / 條件彙總與獎金門檻：用 IF + SUMIFS 核發業務獎金
+- `q016-clean-lookup-combo` (advanced | TRIM, LEFT, IFERROR, VLOOKUP): Capstone Challenge: Clean Dirty Badge ID & Error-Safe VLOOKUP / 壓軸挑戰：清理髒資料料號後精準查價並容錯
 
 ## Clean Routes
 - `https://fxdrill.lowkeylab.app/` — Interactive Excel formula drill workspace (supports `?q=<questionId>` direct drill links)

@@ -320,6 +320,15 @@ test('Operators, precedence, percentages, and security boundaries work properly'
   const hugeRange = engine.evaluate('=SUM(A1:Z1000)', SAMPLE_GRID);
   assert.equal(hugeRange.ok, false);
   assert.equal(hugeRange.errorCode, ExcelErrorCode.REF);
+
+  // Realistic 4-level nested combo parses cleanly; excessive nesting (> 32 levels) still rejected
+  const nested4 = engine.evaluate('=IFERROR(VLOOKUP(LEFT(TRIM("  A-04 / rush  "), 4), A2:D5, 4, FALSE), 0)', SAMPLE_GRID);
+  assert.equal(nested4.ok, true);
+  assert.equal(nested4.value, 2500);
+
+  const tooDeep = engine.validateSyntax('=' + '('.repeat(34) + '1' + ')'.repeat(34));
+  assert.equal(tooDeep.valid, false);
+  assert.equal(tooDeep.errorCode, 'MAX_DEPTH_EXCEEDED');
 });
 
 test('Layer 1 cache hits with zero re-computation and LRU eviction works', () => {
