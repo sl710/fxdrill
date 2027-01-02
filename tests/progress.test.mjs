@@ -8,6 +8,7 @@ import {
 } from '../src/state/progressStore.js';
 import { resolveRoute } from '../src/router.js';
 import { renderSpreadsheetHtml } from '../src/ui/spreadsheetView.js';
+import { resolveQuestionIdFromSearch, buildDrillShareUrl } from '../src/ui/appController.js';
 
 function createMemoryStorage() {
   const map = new Map();
@@ -110,4 +111,16 @@ test('Spreadsheet renderer escapes HTML and highlights target cell preview', () 
   assert.ok(html.includes('&lt;script&gt;'));
   assert.ok(html.includes('is-target-pass'));
   assert.ok(html.includes('1,200'));
+});
+
+test('URL ?q= query helper resolves valid question IDs, rejects unknown IDs, and builds share URL', () => {
+  assert.equal(resolveQuestionIdFromSearch('?q=q005-vlookup-exact'), 'q005-vlookup-exact');
+  assert.equal(resolveQuestionIdFromSearch('?foo=1&q=q012-xlookup-iferror-combo'), 'q012-xlookup-iferror-combo');
+  assert.equal(resolveQuestionIdFromSearch('?q=nonexistent-id'), null);
+  assert.equal(resolveQuestionIdFromSearch('?q='), null);
+  assert.equal(resolveQuestionIdFromSearch(''), null);
+  assert.equal(
+    buildDrillShareUrl('q005-vlookup-exact'),
+    'https://fxdrill.lowkeylab.app/?q=q005-vlookup-exact'
+  );
 });

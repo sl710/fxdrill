@@ -57,6 +57,8 @@ export const DIAGNOSE_API_URL = resolveDiagnoseApiUrl();
 export const APP_CONFIG = Object.freeze({
   name: 'FxDrill',
   brand: 'lowkeylab.app',
+  brandName: 'Lowkey Lab',
+  brandUrl: 'https://lowkeylab.app',
   domain: 'fxdrill.lowkeylab.app',
   url: 'https://fxdrill.lowkeylab.app',
   license: 'MIT',

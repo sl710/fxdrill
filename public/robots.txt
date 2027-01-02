@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://fxdrill.lowkeylab.app/sitemap.xml

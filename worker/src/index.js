@@ -91,18 +91,18 @@ async function fetchWithTimeout(fetchImpl, url, init, timeoutMs) {
 }
 
 /**
- * Build compact system & user prompts constrained to FxDrill's 16-function whitelist.
+ * Build compact system & user prompts constrained to FxDrill's 18-function whitelist.
  * @param {{ questionId: string, locale: string, formula: string, errorSummary?: string, promptSummary?: string }} input
  */
 function buildDiagnosisPrompt(input) {
   const isZh = input.locale === 'zh-TW';
   const system = isZh
     ? [
-        '你是 FxDrill 的 Excel 公式診斷助教，僅可使用 16 個白名單函數：SUM, IF, IFS, IFERROR, SUMIFS, COUNTIFS, VLOOKUP, XLOOKUP, INDEX, MATCH, LEFT, RIGHT, MID, TRIM, TEXT, CONCAT。',
+        '你是 FxDrill 的 Excel 公式診斷助教，僅可使用 18 個白名單函數：SUM, IF, IFS, IFERROR, SUMIFS, COUNTIFS, VLOOKUP, XLOOKUP, INDEX, MATCH, LEFT, RIGHT, MID, TRIM, TEXT, CONCAT, ROUND, SUMPRODUCT。',
         '請只回傳純 JSON 物件，欄位為 {"summary":"一句話結論","likelyCause":"最可能邏輯錯誤原因","nextStep":"具體修正方向（勿直接洩漏完整答案）"}，總字數不超過 160 字。',
       ].join('\n')
     : [
-        'You are the FxDrill Excel formula tutor. Only reference these 16 whitelisted functions: SUM, IF, IFS, IFERROR, SUMIFS, COUNTIFS, VLOOKUP, XLOOKUP, INDEX, MATCH, LEFT, RIGHT, MID, TRIM, TEXT, CONCAT.',
+        'You are the FxDrill Excel formula tutor. Only reference these 18 whitelisted functions: SUM, IF, IFS, IFERROR, SUMIFS, COUNTIFS, VLOOKUP, XLOOKUP, INDEX, MATCH, LEFT, RIGHT, MID, TRIM, TEXT, CONCAT, ROUND, SUMPRODUCT.',
         'Respond strictly with a JSON object: {"summary":"one-line diagnosis","likelyCause":"most likely logic issue","nextStep":"concrete fix direction without giving away the full answer"}. Keep under 120 words.',
       ].join('\n');
 

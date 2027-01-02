@@ -14,13 +14,42 @@ import { resolveRoute, navigateTo } from '../router.js';
 import { escapeHtml, formatDisplayValue, renderSpreadsheetHtml } from './spreadsheetView.js';
 
 /**
+ * Resolve an initial question ID from URL search params (e.g. `?q=q005-vlookup-exact`).
+ * Returns a valid question ID from QUESTION_BANK, or null if absent/invalid.
+ * @param {string} search
+ * @returns {string | null}
+ */
+export function resolveQuestionIdFromSearch(search) {
+  if (!search || typeof search !== 'string') return null;
+  try {
+    const params = new URLSearchParams(search);
+    const qid = params.get('q')?.trim();
+    if (!qid) return null;
+    return getQuestionById(qid) ? qid : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Build the canonical shareable URL for a specific drill.
+ * @param {string} questionId
+ * @returns {string}
+ */
+export function buildDrillShareUrl(questionId) {
+  return `${APP_CONFIG.url}/?q=${encodeURIComponent(questionId)}`;
+}
+
+/**
  * Render static external sponsorship links (voluntary only, zero quid pro quo).
  * Strictly uses target="_blank" rel="noopener noreferrer".
  * @param {'zh-TW' | 'en-US'} locale
  * @param {'compact' | 'full'} variant
+ * @param {{ includeBrand?: boolean }} [options]
  */
-function renderSponsorLinks(locale, variant = 'full') {
+function renderSponsorLinks(locale, variant = 'full', options = {}) {
   const { kofiUrl, disclosure } = APP_CONFIG.sponsorship;
+  const { includeBrand = false } = options;
   const note = disclosure[locale];
   if (variant === 'compact') {
     return `
@@ -38,9 +67,23 @@ function renderSponsorLinks(locale, variant = 'full') {
     `;
   }
 
+  const brandAnchor = includeBrand
+    ? `
+        <a
+          class="sponsor-ext-link footer-brand-link"
+          href="${APP_CONFIG.brandUrl}"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          ${escapeHtml(APP_CONFIG.brandName)} ↗
+        </a>
+      `
+    : '';
+
   return `
     <div class="sponsor-links-group">
       <div class="sponsor-anchors">
+        ${brandAnchor}
         <a class="sponsor-ext-link" href="${kofiUrl}" target="_blank" rel="noopener noreferrer">
           💛 Ko-fi ↗
         </a>
@@ -61,9 +104,15 @@ export function mountFxDrillApp(rootEl) {
     storage: typeof window !== 'undefined' ? window.localStorage : null,
   });
 
+  const initialRoute = resolveRoute(typeof window !== 'undefined' ? window.location.pathname : '/');
+  const initialQueryQid =
+    typeof window !== 'undefined' && initialRoute === '/'
+      ? resolveQuestionIdFromSearch(window.location.search)
+      : null;
+
   const uiState = {
-    route: resolveRoute(typeof window !== 'undefined' ? window.location.pathname : '/'),
-    activeQuestionId: QUESTION_BANK[0].id,
+    route: initialRoute,
+    activeQuestionId: initialQueryQid || QUESTION_BANK[0].id,
     difficultyFilter: 'all', // 'all' | 'beginner' | 'intermediate' | 'advanced'
     mobileDrawerOpen: false,
     formulaText: '',
@@ -150,6 +199,14 @@ export function mountFxDrillApp(rootEl) {
       uiState.showFallback = false;
       uiState.lastRun = null;
       syncDraftForActiveQuestion();
+      if (
+        typeof window !== 'undefined' &&
+        window.history?.replaceState &&
+        uiState.route === '/' &&
+        new URLSearchParams(window.location.search).has('q')
+      ) {
+        window.history.replaceState({}, '', `/?q=${encodeURIComponent(qid)}`);
+      }
     }
     render();
   }
@@ -253,10 +310,20 @@ export function mountFxDrillApp(rootEl) {
       <header class="topbar">
         <div class="topbar-inner">
           <div class="topbar-left">
-            <a href="/" data-route="/" class="brand-link">
-              <span class="brand-mark" aria-hidden="true">fx</span>
-              <span class="brand-name">${APP_CONFIG.name}</span>
-            </a>
+            <div class="brand-cluster">
+              <a href="/" data-route="/" class="brand-link">
+                <span class="brand-mark" aria-hidden="true">fx</span>
+                <span class="brand-name">${APP_CONFIG.name}</span>
+              </a>
+              <a
+                href="${APP_CONFIG.brandUrl}"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="brand-byline"
+              >
+                by ${escapeHtml(APP_CONFIG.brandName)}
+              </a>
+            </div>
             <span class="free-pill">${escapeHtml(s.freeBadge)}</span>
           </div>
           <nav class="topbar-right" aria-label="Primary actions">
@@ -306,7 +373,7 @@ export function mountFxDrillApp(rootEl) {
           </div>
           <div class="footer-sponsor">
             <p class="footer-sponsor-heading">${escapeHtml(s.footerSponsorTitle)}</p>
-            ${renderSponsorLinks(locale, 'full')}
+            ${renderSponsorLinks(locale, 'full', { includeBrand: true })}
           </div>
         </div>
       </footer>
@@ -340,6 +407,31 @@ export function mountFxDrillApp(rootEl) {
       )
       .join('');
 
+    const changelogHtml = page.changelog
+      ? `
+          <section class="legal-section changelog-section" aria-label="${escapeHtml(page.changelog.heading)}">
+            <h2>${escapeHtml(page.changelog.heading)}</h2>
+            <details class="changelog-details">
+              <summary class="changelog-summary">${escapeHtml(page.changelog.summary)}</summary>
+              <div class="changelog-list">
+                ${page.changelog.entries
+                  .map(
+                    (entry) => `
+                      <div class="changelog-entry">
+                        <span class="changelog-version">${escapeHtml(entry.version)}</span>
+                        <ul class="changelog-items">
+                          ${entry.items.map((item) => `<li>${escapeHtml(item)}</li>`).join('')}
+                        </ul>
+                      </div>
+                    `
+                  )
+                  .join('')}
+              </div>
+            </details>
+          </section>
+        `
+      : '';
+
     return `
       <main class="legal-main">
         <article class="legal-card">
@@ -347,6 +439,7 @@ export function mountFxDrillApp(rootEl) {
           <h1>${escapeHtml(page.heading)}</h1>
           <p class="legal-updated">${escapeHtml(page.updated)}</p>
           ${sectionsHtml}
+          ${changelogHtml}
         </article>
       </main>
     `;
@@ -587,6 +680,17 @@ export function mountFxDrillApp(rootEl) {
               ${nextQuestion ? '' : 'disabled'}
             >
               ${escapeHtml(s.nextQuestionBtn)}
+            </button>
+          </div>
+          <div class="solved-share-row">
+            <button
+              type="button"
+              class="solved-share-btn${uiState.copiedKey === 'drill-link' ? ' is-copied' : ''}"
+              data-action="copy-drill-link"
+              data-qid="${escapeHtml(q.id)}"
+            >
+              <span aria-hidden="true">${uiState.copiedKey === 'drill-link' ? '✓' : '🔗'}</span>
+              <span>${escapeHtml(uiState.copiedKey === 'drill-link' ? s.copiedDrillLinkBtn : s.copyDrillLinkBtn)}</span>
             </button>
           </div>
           <div class="solved-sponsor-box">
@@ -1062,6 +1166,37 @@ export function mountFxDrillApp(rootEl) {
       return;
     }
 
+    if (action === 'copy-drill-link') {
+      const qid = actionEl.getAttribute('data-qid') || uiState.activeQuestionId;
+      const shareUrl = buildDrillShareUrl(qid);
+      if (navigator.clipboard?.writeText) {
+        navigator.clipboard.writeText(shareUrl).catch(() => {});
+      } else if (typeof document !== 'undefined') {
+        try {
+          const tempInput = document.createElement('textarea');
+          tempInput.value = shareUrl;
+          tempInput.setAttribute('readonly', '');
+          tempInput.style.position = 'fixed';
+          tempInput.style.opacity = '0';
+          document.body.appendChild(tempInput);
+          tempInput.select();
+          document.execCommand('copy');
+          tempInput.remove();
+        } catch {
+          // Ignore clipboard fallback errors in restricted contexts
+        }
+      }
+      uiState.copiedKey = 'drill-link';
+      render();
+      setTimeout(() => {
+        if (uiState.copiedKey === 'drill-link') {
+          uiState.copiedKey = null;
+          render();
+        }
+      }, 1800);
+      return;
+    }
+
     if (action === 'open-backup') {
       uiState.showBackupModal = true;
       uiState.backupNotice = null;
@@ -1106,6 +1241,16 @@ export function mountFxDrillApp(rootEl) {
   if (typeof window !== 'undefined') {
     window.addEventListener('popstate', () => {
       uiState.route = resolveRoute(window.location.pathname);
+      if (uiState.route === '/') {
+        const qidFromUrl = resolveQuestionIdFromSearch(window.location.search);
+        if (qidFromUrl && qidFromUrl !== uiState.activeQuestionId) {
+          uiState.activeQuestionId = qidFromUrl;
+          uiState.revealedHints = 0;
+          uiState.showFallback = false;
+          uiState.lastRun = null;
+          syncDraftForActiveQuestion();
+        }
+      }
       render();
     });
   }

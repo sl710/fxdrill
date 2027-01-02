@@ -15,7 +15,7 @@ export const UI_STRINGS = Object.freeze({
     langSwitchAria: '切換為英文商業情境與介面',
     questionListTitle: '實戰題庫',
     solvedCounter: (solved, total) => `已完成 ${solved} / ${total}`,
-    whitelistTitle: '支援 16 個核心函數（MIT 引擎）',
+    whitelistTitle: '支援 18 個核心函數（MIT 引擎）',
     difficulty: {
       beginner: '入門',
       intermediate: '進階',
@@ -77,6 +77,8 @@ export const UI_STRINGS = Object.freeze({
       '離線規則檢查未發現語法錯誤，但計算結果與預期不符。可點選「AI 診斷」分析邏輯差異，或隨時點選「查看參考解」。',
     solvedCardTitle: '解題完成！已自動儲存進度',
     solvedCardNextBtn: '挑戰下一題',
+    copyDrillLinkBtn: '複製本題連結',
+    copiedDrillLinkBtn: '已複製連結',
     solvedCardSponsorLead: '覺得這題有幫助嗎？FxDrill 全站免費無廣告，若願意請作者喝杯咖啡（純自願贊助、無對價關係）：',
     refFormulaLabel: '標準參考公式',
     refAltLabel: '等價替代解法',
@@ -118,7 +120,7 @@ export const UI_STRINGS = Object.freeze({
     langSwitchAria: 'Switch to Traditional Chinese business scenarios and UI',
     questionListTitle: 'Drill Bank',
     solvedCounter: (solved, total) => `Solved ${solved} / ${total}`,
-    whitelistTitle: '16 Whitelisted Core Functions (MIT Engine)',
+    whitelistTitle: '18 Whitelisted Core Functions (MIT Engine)',
     difficulty: {
       beginner: 'Beginner',
       intermediate: 'Intermediate',
@@ -180,6 +182,8 @@ export const UI_STRINGS = Object.freeze({
       'Layer 1 offline rules found no syntax errors, yet the output differs from expected test cases. Click "AI Diagnosis" for logic guidance or open "Reference Solution" anytime.',
     solvedCardTitle: 'Drill Completed! Progress Saved Locally',
     solvedCardNextBtn: 'Next Drill',
+    copyDrillLinkBtn: 'Copy drill link',
+    copiedDrillLinkBtn: 'Link copied',
     solvedCardSponsorLead:
       'Found this drill useful? FxDrill is 100% free with no paywalls. Voluntary coffee support is welcome (voluntary support only — no quid pro quo):',
     refFormulaLabel: 'Reference Formula',

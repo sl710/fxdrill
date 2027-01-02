@@ -4,12 +4,12 @@
 
 ## Positioning
 - **100% Free & Open Access**: No login, no paywall, no subscription, no license key, and no payment processing inside the app.
-- **License**: MIT License. Uses a custom, MIT-licensed safe AST formula engine (`FxDrill-SafeAST v1.2.0` via `FormulaEngineAdapter`) with zero external dependencies.
+- **License**: MIT License. Uses a custom, MIT-licensed safe AST formula engine (`FxDrill-SafeAST v1.3.0` via `FormulaEngineAdapter`) with zero external dependencies.
 - **Voluntary Sponsorship**: Optional static external links to Ko-fi (https://ko-fi.com/lowkeylab) are provided strictly as voluntary support with no quid pro quo (純自願贊助、無對價關係（全站功能皆免費開放）).
 
 ## Core Capabilities
 - **Bilingual Business Scenarios (`zh-TW` / `en-US`)**: Switching languages synchronously swaps the UI, workplace scenarios, spreadsheet datasets, and verification test cases.
-- **16 Core Whitelisted Excel Functions**: `SUM`, `IF`, `IFS`, `IFERROR`, `SUMIFS`, `COUNTIFS`, `VLOOKUP`, `XLOOKUP`, `INDEX`, `MATCH`, `LEFT`, `RIGHT`, `MID`, `TRIM`, `TEXT`, `CONCAT`.
+- **18 Core Whitelisted Excel Functions**: `SUM`, `IF`, `IFS`, `IFERROR`, `SUMIFS`, `COUNTIFS`, `VLOOKUP`, `XLOOKUP`, `INDEX`, `MATCH`, `LEFT`, `RIGHT`, `MID`, `TRIM`, `TEXT`, `CONCAT`, `ROUND`, `SUMPRODUCT`.
 - **3-Layer Cost-Safe Formula Diagnostics**:
   1. **Layer 1 (Offline Rules & Local Cache)**: Zero-cost, zero-latency deterministic syntax & Excel pitfall rules distinguishing verified facts from hints.
   2. **Layer 2 (Cloudflare Worker `/api/diagnose`)**: Free-tier Groq with automatic Gemini Flash failover, strict CORS whitelist, 8s timeout, 10s client cooldown, and 10 free requests/day cap.
@@ -31,10 +31,10 @@
 - `q012-xlookup-iferror-combo` (advanced | SUMIFS, XLOOKUP, IFERROR): Advanced Combo: Approved Budget Utilization (SUMIFS + XLOOKUP + IFERROR) / 進階綜合：彙總已成交業績並查表計算部別達成率
 
 ## Clean Routes
-- `https://fxdrill.lowkeylab.app/` — Interactive Excel formula drill workspace
+- `https://fxdrill.lowkeylab.app/` — Interactive Excel formula drill workspace (supports `?q=<questionId>` direct drill links)
 - `https://fxdrill.lowkeylab.app/privacy` — Privacy policy
 - `https://fxdrill.lowkeylab.app/terms` — Terms of use
-- `https://fxdrill.lowkeylab.app/support` — Support & FAQ
+- `https://fxdrill.lowkeylab.app/support` — Support, FAQ & Changelog
 - `https://fxdrill.lowkeylab.app/llms.txt` — Machine-readable project summary
 
 ## Documentation

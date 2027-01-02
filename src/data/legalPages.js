@@ -59,7 +59,7 @@ export const LEGAL_PAGES = Object.freeze({
     'zh-TW': {
       title: '使用條款 — FxDrill',
       heading: '使用條款',
-      updated: '最後更新：2027-01-01',
+      updated: '最後更新：2027-01-02',
       sections: [
         {
           heading: '1. 免費開放與 MIT 授權',
@@ -67,7 +67,7 @@ export const LEGAL_PAGES = Object.freeze({
         },
         {
           heading: '2. 教學用途與免責聲明',
-          body: '本工具依現況提供，旨在協助練習 16 個核心 Excel 函數之邏輯與實務陷阱。雖然引擎力求對齊 Microsoft Excel 行為，仍不對實際商業財務決策或外部試算表差異承擔法律責任。',
+          body: '本工具依現況提供，旨在協助練習 18 個核心 Excel 函數之邏輯與實務陷阱。雖然引擎力求對齊 Microsoft Excel 行為，仍不對實際商業財務決策或外部試算表差異承擔法律責任。',
         },
         {
           heading: '3. 合理使用與防爆量機制',
@@ -82,7 +82,7 @@ export const LEGAL_PAGES = Object.freeze({
     'en-US': {
       title: 'Terms of Use — FxDrill',
       heading: 'Terms of Use',
-      updated: 'Last updated: 2027-01-01',
+      updated: 'Last updated: 2027-01-02',
       sections: [
         {
           heading: '1. Free Open Access & MIT License',
@@ -90,7 +90,7 @@ export const LEGAL_PAGES = Object.freeze({
         },
         {
           heading: '2. Educational Use & As-Is Disclaimer',
-          body: 'FxDrill is provided "AS IS" for practicing core Excel formulas and diagnostics. While we closely match standard Microsoft Excel behavior across the 16 supported functions, we provide no warranty for production financial or business reporting.',
+          body: 'FxDrill is provided "AS IS" for practicing core Excel formulas and diagnostics. While we closely match standard Microsoft Excel behavior across the 18 supported functions, we provide no warranty for production financial or business reporting.',
         },
         {
           heading: '3. Fair Use & Safety Limits',
@@ -108,15 +108,15 @@ export const LEGAL_PAGES = Object.freeze({
     'zh-TW': {
       title: '支援與常見問題 — FxDrill',
       heading: '支援與常見問題',
-      updated: '最後更新：2027-01-01',
+      updated: '最後更新：2027-01-02',
       sections: [
         {
           heading: 'Q1：為什麼某些函數（如 SUMIF、HLOOKUP）無法執行？',
-          body: 'FxDrill 採用自建 MIT 授權安全 AST 引擎，刻意聚焦於最實用的 16 個職場核心函數：SUM、IF、IFS、IFERROR、SUMIFS、COUNTIFS、VLOOKUP、XLOOKUP、INDEX、MATCH、LEFT、RIGHT、MID、TRIM、TEXT、CONCAT。使用 SUMIFS / COUNTIFS 可完整涵蓋單條件與多條件需求，XLOOKUP 與 INDEX + MATCH 亦可取代傳統 HLOOKUP。',
+          body: 'FxDrill 採用自建 MIT 授權安全計算引擎，刻意聚焦於最實用的 18 個職場核心函數：SUM、IF、IFS、IFERROR、SUMIFS、COUNTIFS、VLOOKUP、XLOOKUP、INDEX、MATCH、LEFT、RIGHT、MID、TRIM、TEXT、CONCAT、ROUND、SUMPRODUCT。使用 SUMIFS / COUNTIFS 可完整涵蓋單條件與多條件需求，XLOOKUP 與 INDEX + MATCH 亦可取代傳統 HLOOKUP。',
         },
         {
           heading: 'Q2：換電腦或清除瀏覽器快取後，刷題進度會不見嗎？',
-          body: '由於本站免登入且僅存於本機 localStorage，建議點選右上角「進度備份」匯出 JSON 檔案儲存，並可於新裝置隨時一鍵匯入還原。',
+          body: '由於本站免登入且僅存於本機瀏覽器，建議點選右上角「進度備份」匯出備份檔儲存，並可於新裝置隨時一鍵匯入還原。',
         },
         {
           heading: 'Q3：切換中文 / 英文時為什麼連表格資料都變了？',
@@ -127,19 +127,54 @@ export const LEGAL_PAGES = Object.freeze({
           body: `FxDrill 全站永久免費且無付費功能。若你喜歡這個開源專案，歡迎透過下方靜態連結請作者喝杯咖啡（${APP_CONFIG.sponsorship.disclosure['zh-TW']}）。`,
         },
       ],
+      changelog: {
+        heading: '版本紀錄',
+        summary: '展開查看更新重點（v1.0.0 – v1.3.0）',
+        entries: [
+          {
+            version: 'v1.3.0',
+            items: [
+              '新增 ROUND 與 SUMPRODUCT 兩個常用計算函數，支援的職場核心函數擴增至 18 個。',
+              '新增指定題目分享網址功能，完成題目後可一鍵複製連結傳給朋友一起練習。',
+              '新增主品牌連結與版本紀錄，讓資訊查詢與回訪更方便。',
+            ],
+          },
+          {
+            version: 'v1.2.0',
+            items: [
+              '新增 IFERROR 與 XLOOKUP 函數支援，涵蓋錯誤防呆與反向查表實戰。',
+              '新增 4 道進階實戰題目（累計 12 題），並加入難度篩選、上下題切換與手機收合題單。',
+            ],
+          },
+          {
+            version: 'v1.1.0',
+            items: [
+              '擴充 5 道雙語商業實戰題目，完整涵蓋統計、查表與文字整理等日常報表情境。',
+              '優化繁體中文介面用語與新手操作引導，讓公式除錯與提示更易懂。',
+            ],
+          },
+          {
+            version: 'v1.0.0',
+            items: [
+              'FxDrill 正式上線：全免費、免登入的中英雙語 Excel 刷題與公式診斷工具。',
+              '內建多組測試情境自動驗算、常見錯誤即時提醒、AI 輔助診斷與本機進度備份。',
+            ],
+          },
+        ],
+      },
     },
     'en-US': {
       title: 'Support & FAQ — FxDrill',
       heading: 'Support & Frequently Asked Questions',
-      updated: 'Last updated: 2027-01-01',
+      updated: 'Last updated: 2027-01-02',
       sections: [
         {
           heading: 'Q1: Why are functions like SUMIF or HLOOKUP not enabled?',
-          body: 'FxDrill runs a custom MIT-licensed safe AST engine focused on 16 core workplace functions: SUM, IF, IFS, IFERROR, SUMIFS, COUNTIFS, VLOOKUP, XLOOKUP, INDEX, MATCH, LEFT, RIGHT, MID, TRIM, TEXT, and CONCAT. Use SUMIFS / COUNTIFS for both single- and multi-criteria summaries, and XLOOKUP or INDEX + MATCH instead of HLOOKUP.',
+          body: 'FxDrill runs a custom MIT-licensed safe formula engine focused on 18 core workplace functions: SUM, IF, IFS, IFERROR, SUMIFS, COUNTIFS, VLOOKUP, XLOOKUP, INDEX, MATCH, LEFT, RIGHT, MID, TRIM, TEXT, CONCAT, ROUND, and SUMPRODUCT. Use SUMIFS / COUNTIFS for both single- and multi-criteria summaries, and XLOOKUP or INDEX + MATCH instead of HLOOKUP.',
         },
         {
           heading: 'Q2: How do I transfer my drill progress to another device?',
-          body: 'Because FxDrill requires no login and stores data strictly in localStorage, click "Backup JSON" in the top bar to export a portable JSON file and import it on any other browser.',
+          body: 'Because FxDrill requires no login and stores data strictly in your browser, click "Backup JSON" in the top bar to export a portable backup file and import it on any other browser.',
         },
         {
           heading: 'Q3: Why do the spreadsheet numbers and companies change when I switch languages?',
@@ -150,6 +185,41 @@ export const LEGAL_PAGES = Object.freeze({
           body: `FxDrill is 100% free with zero paywalls. If you find it helpful, voluntary coffee links are available below (${APP_CONFIG.sponsorship.disclosure['en-US']}).`,
         },
       ],
+      changelog: {
+        heading: 'Changelog',
+        summary: 'View release highlights (v1.0.0 – v1.3.0)',
+        entries: [
+          {
+            version: 'v1.3.0',
+            items: [
+              'Added ROUND and SUMPRODUCT support, expanding the core function set to 18 workplace functions.',
+              'Added direct drill links and a one-click "Copy drill link" button on the completion card.',
+              'Added Lowkey Lab navigation links and this release changelog.',
+            ],
+          },
+          {
+            version: 'v1.2.0',
+            items: [
+              'Added IFERROR and XLOOKUP support for error handling and reverse lookups.',
+              'Added 4 new bilingual drills (12 total), difficulty filters, prev/next navigation, and a collapsible mobile drill list.',
+            ],
+          },
+          {
+            version: 'v1.1.0',
+            items: [
+              'Added 5 new bilingual business drills covering lookup, summary, and text-cleaning workflows.',
+              'Polished Traditional Chinese copy and beginner-friendly formula hints.',
+            ],
+          },
+          {
+            version: 'v1.0.0',
+            items: [
+              'Initial launch of FxDrill: a free, no-login bilingual Excel drill and formula diagnostics tool.',
+              'Included multi-case verification, instant mistake checks, optional AI guidance, and local progress backup.',
+            ],
+          },
+        ],
+      },
     },
   },
 });

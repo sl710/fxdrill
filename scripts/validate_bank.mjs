@@ -4,7 +4,7 @@
  *
  * Verifies:
  * 1. Zero compliance violations (no SheetCraft, HyperFormula, Paywall, LicenseKeyModal, Lemon Squeezy)
- * 2. Engine MIT license & exact 16-function whitelist
+ * 2. Engine MIT license & exact 18-function whitelist
  * 3. Bilingual question schema completeness & genuine zh-TW / en-US dataset separation
  * 4. Reference & alternative solutions pass 100% of test cases via FormulaEngineAdapter
  * 5. Anti-hardcoding check (cell references required & >= 2 distinct test case outputs)
@@ -193,8 +193,8 @@ function validateEngineContract(engine) {
   if (meta.license !== 'MIT') {
     fail(`Engine license must be MIT, got ${meta.license}`);
   }
-  if (meta.supportedFunctions.length !== 16) {
-    fail(`Expected exactly 16 whitelisted functions, got ${meta.supportedFunctions.length}`);
+  if (meta.supportedFunctions.length !== 18) {
+    fail(`Expected exactly 18 whitelisted functions, got ${meta.supportedFunctions.length}`);
   }
   return meta;
 }
@@ -227,7 +227,7 @@ function validateQuestionBank(engine) {
     } else {
       for (const fn of q.requiredFunctions) {
         if (!WHITELIST_SET.has(fn)) {
-          fail(`${q.id}: requiredFunction "${fn}" is NOT in the 16-function whitelist`);
+          fail(`${q.id}: requiredFunction "${fn}" is NOT in the 18-function whitelist`);
         }
       }
     }

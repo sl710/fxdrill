@@ -16,7 +16,9 @@ export type WhitelistedFunctionName =
   | 'MID'
   | 'TRIM'
   | 'TEXT'
-  | 'CONCAT';
+  | 'CONCAT'
+  | 'ROUND'
+  | 'SUMPRODUCT';
 
 export interface FormulaErrorLike {
   readonly code: '#N/A' | '#VALUE!' | '#REF!' | '#DIV/0!' | '#NAME?' | '#NUM!' | '#ERROR!';

@@ -4,7 +4,7 @@ import { FormulaSyntaxError } from '../engine/errors.js';
 
 const FULLWIDTH_REGEX = /[＝（），「」“”‘’；：]/g;
 
-/** Common non-whitelisted Excel functions mapped to FxDrill 16-function alternatives */
+/** Common non-whitelisted Excel functions mapped to FxDrill 18-function alternatives */
 const FUNCTION_ALTERNATIVES = Object.freeze({
   HLOOKUP: {
     'zh-TW': '下一步：請改用 XLOOKUP（支援水平與反向查詢）或 INDEX + MATCH 來完成水平查表。',
@@ -25,6 +25,14 @@ const FUNCTION_ALTERNATIVES = Object.freeze({
   TEXTJOIN: {
     'zh-TW': '下一步：請把 TEXTJOIN 改成 CONCAT，並手動在項目之間加入分隔文字（或用 & 串接）。',
     'en-US': 'Next step: Switch TEXTJOIN to CONCAT or & and include delimiters explicitly between values.',
+  },
+  ROUNDUP: {
+    'zh-TW': '下一步：目前核心白名單支援標準四捨五入 ROUND(數值, 小數位數)，請改用 ROUND。',
+    'en-US': 'Next step: Replace ROUNDUP with standard ROUND(number, num_digits) from the supported whitelist.',
+  },
+  ROUNDDOWN: {
+    'zh-TW': '下一步：目前核心白名單支援標準四捨五入 ROUND(數值, 小數位數)，請改用 ROUND。',
+    'en-US': 'Next step: Replace ROUNDDOWN with standard ROUND(number, num_digits) from the supported whitelist.',
   },
 });
 
@@ -56,12 +64,12 @@ const RUNTIME_ERROR_MESSAGES = Object.freeze({
   '#VALUE!': {
     'zh-TW': [
       '資料型別或範圍大小錯誤 (#VALUE!)',
-      '確定事實：函數收到不正確的資料型別、參數數量不對，或 SUMIFS / COUNTIFS / XLOOKUP 各個範圍的行數與欄數不一致。',
+      '確定事實：函數收到不正確的資料型別、參數數量不對，或 SUMIFS / COUNTIFS / XLOOKUP / SUMPRODUCT 各個範圍的行數與欄數不一致。',
       '下一步：對照表格逐一核對參數順序，並確認所有範圍的起始列與結束列完全對齊。',
     ],
     'en-US': [
       'Value / Dimension Error (#VALUE!)',
-      'Verified fact: a function received an invalid type, wrong argument count, or mismatched range sizes in SUMIFS/COUNTIFS/XLOOKUP.',
+      'Verified fact: a function received an invalid type, wrong argument count, or mismatched range sizes in SUMIFS/COUNTIFS/XLOOKUP/SUMPRODUCT.',
       'Next step: Verify argument order and ensure all ranges share matching start/end dimensions.',
     ],
   },
@@ -85,7 +93,7 @@ const RUNTIME_ERROR_MESSAGES = Object.freeze({
     ],
     'en-US': [
       'Unrecognized Name (#NAME?)',
-      'Verified fact: misspelled function name, function outside the 16-function whitelist, or unquoted text criteria.',
+      'Verified fact: misspelled function name, function outside the 18-function whitelist, or unquoted text criteria.',
       'Next step: Double-check function spelling and wrap literal text criteria in straight double quotes (e.g. "North").',
     ],
   },
@@ -732,6 +740,97 @@ export function runLayer1StaticRules(params) {
                 'Next step: Add a trailing TRUE, "default" pair at the end of IFS to handle all remaining cases.'
               ),
             });
+          }
+        }
+      }
+
+      // Rule 11b: ROUND argument validation
+      if (fnName === 'ROUND') {
+        if (node.args.length !== 2) {
+          findings.push({
+            ruleId: 'ROUND_INVALID_ARGS',
+            severity: 'error',
+            certainty: 'fact',
+            title: t(locale, 'ROUND 必須剛好有 2 個參數', 'ROUND requires exactly 2 arguments'),
+            message: t(
+              locale,
+              `確定事實：ROUND 的語法為 ROUND(數值, 小數位數)，目前有 ${node.args.length} 個參數。`,
+              `Verified fact: ROUND expects (number, num_digits); received ${node.args.length} argument(s).`
+            ),
+            suggestion: t(
+              locale,
+              '下一步：請在逗號左邊填入要四捨五入的數值或公式，右邊填入要保留的小數位數（例如 0 代表整數、2 代表小數點後兩位）。',
+              'Next step: Pass the value or expression first, followed by num_digits (e.g., 0 for whole numbers, 2 for two decimals).'
+            ),
+          });
+        }
+      }
+
+      // Rule 11c: SUMPRODUCT argument & range dimension validation
+      if (fnName === 'SUMPRODUCT') {
+        if (node.args.length < 1) {
+          findings.push({
+            ruleId: 'SUMPRODUCT_INVALID_ARGS',
+            severity: 'error',
+            certainty: 'fact',
+            title: t(locale, 'SUMPRODUCT 至少需要 1 個範圍參數', 'SUMPRODUCT requires at least 1 array argument'),
+            message: t(
+              locale,
+              '確定事實：SUMPRODUCT 的語法為 SUMPRODUCT(範圍1, [範圍2], ...)，目前沒有提供任何參數。',
+              'Verified fact: SUMPRODUCT expects at least one range argument: SUMPRODUCT(array1, [array2], ...).'
+            ),
+            suggestion: t(
+              locale,
+              '下一步：請填入要相乘加總的範圍（例如 SUMPRODUCT(B2:B6, C2:C6)），完成後再按「執行檢查」。',
+              'Next step: Supply the ranges to multiply and sum (e.g. SUMPRODUCT(B2:B6, C2:C6)), then click "Run Check".'
+            ),
+          });
+        } else {
+          const hasOmitted = node.args.some((arg) => arg.type === 'OmittedArg');
+          if (hasOmitted) {
+            findings.push({
+              ruleId: 'SUMPRODUCT_INVALID_ARGS',
+              severity: 'error',
+              certainty: 'fact',
+              title: t(locale, 'SUMPRODUCT 不能有空白省略參數', 'SUMPRODUCT cannot have omitted arguments'),
+              message: t(
+                locale,
+                '確定事實：SUMPRODUCT 括號內出現了多餘的逗號或留空的參數位置。',
+                'Verified fact: SUMPRODUCT contains an empty/omitted argument between commas.'
+              ),
+              suggestion: t(
+                locale,
+                '下一步：請移除多餘的逗號，確認每個參數都是有效的儲存格範圍。',
+                'Next step: Remove any trailing or double commas so every argument is a valid range.'
+              ),
+            });
+          } else {
+            let baseDims = null;
+            for (let i = 0; i < node.args.length; i += 1) {
+              const dims = getRangeDimensions(node.args[i]);
+              if (!dims) continue;
+              if (!baseDims) {
+                baseDims = dims;
+              } else if (dims.rows !== baseDims.rows || dims.cols !== baseDims.cols) {
+                findings.push({
+                  ruleId: 'SUMPRODUCT_RANGE_MISMATCH',
+                  severity: 'error',
+                  certainty: 'fact',
+                  title: t(locale, 'SUMPRODUCT 各範圍大小不一致', 'SUMPRODUCT range dimensions mismatch'),
+                  message: t(
+                    locale,
+                    `確定事實：第 1 個範圍為 ${baseDims.rows} 列 × ${baseDims.cols} 欄，但第 ${i + 1} 個範圍為 ${dims.rows} 列 × ${dims.cols} 欄，相乘加總的範圍尺寸必須完全相同。`,
+                    `Verified fact: range 1 is ${baseDims.rows}x${baseDims.cols}, but range ${i + 1} is ${dims.rows}x${dims.cols}; all SUMPRODUCT ranges must have identical dimensions.`
+                  ),
+                  suggestion: t(
+                    locale,
+                    '下一步：請檢查每個範圍的起始與結束儲存格（例如把 C2:C5 調整成與 B2:B6 對齊的 C2:C6），讓所有範圍大小一致。',
+                    'Next step: Align the start and end cells across all ranges so they cover the exact same rows and columns.'
+                  ),
+                });
+                break;
+              }
+            }
           }
         }
       }

@@ -445,7 +445,37 @@ function xlookupExactEqual(lookupVal, candidate) {
 }
 
 /**
- * Implementations of the 16 locked FxDrill whitelist functions.
+ * Excel-accurate half-away-from-zero decimal rounding with 15-significant-digit normalization.
+ * Supports positive, zero, and negative `num_digits`.
+ * @param {number} num
+ * @param {number} digits
+ * @returns {number | FormulaError}
+ */
+function excelRound(num, digits) {
+  if (num === 0) return 0;
+  const sign = num < 0 ? -1 : 1;
+  const abs = Number(Math.abs(num).toPrecision(15));
+  const [mantissa, expStr] = abs.toExponential().split('e');
+  const exp = Number(expStr);
+  const shiftedExp = exp + digits;
+
+  if (shiftedExp < -1) return 0;
+  if (shiftedExp > 15) return num;
+
+  const shifted = Number(`${mantissa}e${shiftedExp}`);
+  const roundedInt = Math.floor(shifted + 0.5);
+  if (roundedInt === 0) return 0;
+
+  const [rMant, rExpStr] = roundedInt.toExponential().split('e');
+  const res = sign * Number(`${rMant}e${Number(rExpStr) - digits}`);
+  if (!Number.isFinite(res)) {
+    return new FormulaError(ExcelErrorCode.NUM, 'ROUND numeric overflow');
+  }
+  return res === 0 ? 0 : res;
+}
+
+/**
+ * Implementations of the 18 locked FxDrill whitelist functions.
  * Functions marked `lazy: true` receive `(argNodes, evalNode)` instead of pre-evaluated values.
  */
 export const WHITELIST_FUNCTION_IMPLS = Object.freeze({
@@ -1046,6 +1076,78 @@ export const WHITELIST_FUNCTION_IMPLS = Object.freeze({
         }
       }
       return out;
+    },
+  },
+
+  ROUND: {
+    lazy: false,
+    fn(args) {
+      if (args.length !== 2) {
+        return new FormulaError(ExcelErrorCode.VALUE, 'ROUND requires exactly 2 arguments (number, num_digits)');
+      }
+      const num = toNumber(args[0]);
+      if (isFormulaError(num)) return num;
+      const digitsRaw = toNumber(args[1]);
+      if (isFormulaError(digitsRaw)) return digitsRaw;
+      const digits = Math.trunc(digitsRaw);
+      return excelRound(num, digits);
+    },
+  },
+
+  SUMPRODUCT: {
+    lazy: false,
+    fn(args) {
+      if (args.length < 1) {
+        return new FormulaError(ExcelErrorCode.VALUE, 'SUMPRODUCT requires at least 1 array argument');
+      }
+
+      /** @type {Array<{ rows: number, cols: number, matrix: any[][] }>} */
+      const arrays = [];
+      for (const arg of args) {
+        if (isFormulaError(arg)) return arg;
+        if (isOmittedArg(arg)) {
+          return new FormulaError(ExcelErrorCode.VALUE, 'SUMPRODUCT does not allow omitted arguments');
+        }
+        if (isRangeValue(arg)) {
+          arrays.push(arg);
+        } else {
+          arrays.push({ rows: 1, cols: 1, matrix: [[arg]] });
+        }
+      }
+
+      const baseRows = arrays[0].rows;
+      const baseCols = arrays[0].cols;
+      for (let i = 1; i < arrays.length; i += 1) {
+        if (arrays[i].rows !== baseRows || arrays[i].cols !== baseCols) {
+          return new FormulaError(
+            ExcelErrorCode.VALUE,
+            'SUMPRODUCT arrays must have identical dimensions'
+          );
+        }
+      }
+
+      let total = 0;
+      for (let r = 0; r < baseRows; r += 1) {
+        for (let c = 0; c < baseCols; c += 1) {
+          let product = 1;
+          for (let a = 0; a < arrays.length; a += 1) {
+            const cell = arrays[a].matrix[r][c];
+            if (isFormulaError(cell)) return cell;
+            // Excel SUMPRODUCT treats non-numeric cells (text, booleans, blanks) in ranges as 0
+            const val = typeof cell === 'number' && Number.isFinite(cell) ? cell : 0;
+            product *= val;
+          }
+          if (!Number.isFinite(product)) {
+            return new FormulaError(ExcelErrorCode.NUM, 'SUMPRODUCT numeric overflow');
+          }
+          total += product;
+        }
+      }
+
+      if (!Number.isFinite(total)) {
+        return new FormulaError(ExcelErrorCode.NUM, 'SUMPRODUCT numeric overflow');
+      }
+      return total;
     },
   },
 });

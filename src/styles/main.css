@@ -98,6 +98,12 @@ code {
   flex-wrap: wrap;
 }
 
+.brand-cluster {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 7px;
+}
+
 .brand-link {
   display: inline-flex;
   align-items: center;
@@ -109,6 +115,19 @@ code {
 }
 
 .brand-link:hover {
+  text-decoration: none;
+}
+
+.brand-byline {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-muted);
+  letter-spacing: 0.01em;
+  transition: color 0.15s;
+}
+
+.brand-byline:hover {
+  color: var(--accent);
   text-decoration: none;
 }
 
@@ -1176,11 +1195,46 @@ code {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
-  margin-bottom: 12px;
+  margin-bottom: 8px;
 }
 
 .solved-nav-btn {
   width: 100%;
+}
+
+.solved-share-row {
+  margin-bottom: 12px;
+}
+
+.solved-share-btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  width: 100%;
+  padding: 5px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px dashed var(--pass-border);
+  background: rgba(255, 255, 255, 0.72);
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.15s, color 0.15s, background 0.15s;
+}
+
+.solved-share-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: #fff;
+}
+
+.solved-share-btn.is-copied {
+  border-style: solid;
+  border-color: var(--pass);
+  background: var(--pass-bg);
+  color: var(--pass);
 }
 
 .solved-sponsor-box {
@@ -1223,6 +1277,11 @@ code {
   border-color: var(--accent);
   color: var(--accent);
   text-decoration: none;
+}
+
+.footer-brand-link {
+  color: var(--text-secondary);
+  font-weight: 500;
 }
 
 .sponsor-disclosure {
@@ -1350,6 +1409,72 @@ code {
 .legal-section p {
   margin: 0;
   color: var(--text-secondary);
+}
+
+.changelog-section {
+  margin-top: 24px;
+  padding-top: 18px;
+  border-top: 1px solid var(--border);
+  margin-bottom: 0;
+}
+
+.changelog-details {
+  margin-top: 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-subtle);
+}
+
+.changelog-summary {
+  padding: 9px 12px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  cursor: pointer;
+  user-select: none;
+}
+
+.changelog-summary:hover {
+  color: var(--accent);
+}
+
+.changelog-list {
+  padding: 4px 14px 12px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.changelog-entry {
+  padding-top: 8px;
+}
+
+.changelog-version {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--accent);
+  background: var(--accent-soft);
+  padding: 1px 7px;
+  border-radius: 999px;
+  margin-bottom: 5px;
+}
+
+.changelog-items {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.changelog-items li {
+  margin-bottom: 3px;
+}
+
+.changelog-items li:last-child {
+  margin-bottom: 0;
 }
 
 /* ---------- Footer ---------- */
@@ -1488,6 +1613,10 @@ code {
 
   .brand-name {
     font-size: 15px;
+  }
+
+  .brand-byline {
+    font-size: 10px;
   }
 
   .free-pill {

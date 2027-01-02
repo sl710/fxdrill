@@ -39,12 +39,15 @@ const SAMPLE_GRID = {
   },
 };
 
-test('Engine metadata enforces MIT license and exact 16 whitelisted functions', () => {
+test('Engine metadata enforces MIT license, version 1.3.0, and exact 18 whitelisted functions', () => {
   const meta = engine.getEngineMeta();
   assert.equal(meta.license, 'MIT');
-  assert.equal(meta.supportedFunctions.length, 16);
+  assert.equal(meta.version, '1.3.0');
+  assert.equal(meta.supportedFunctions.length, 18);
   assert.ok(meta.supportedFunctions.includes('IFERROR'));
   assert.ok(meta.supportedFunctions.includes('XLOOKUP'));
+  assert.ok(meta.supportedFunctions.includes('ROUND'));
+  assert.ok(meta.supportedFunctions.includes('SUMPRODUCT'));
   assert.deepEqual([...meta.supportedFunctions], [...WHITELISTED_FUNCTIONS]);
 });
 
@@ -213,6 +216,90 @@ test('16. XLOOKUP supports exact match, custom if_not_found, vertical/horizontal
   assert.equal(engine.evaluate('=XLOOKUP("A-01", A2:A5, D2:D5, "None", 3)', SAMPLE_GRID).errorCode, ExcelErrorCode.VALUE);
 });
 
+test('17. ROUND supports positive/zero/negative num_digits and Excel half-away-from-zero semantics', () => {
+  // Positive decimal places (including tricky IEEE 754 binary fractions)
+  assert.equal(engine.evaluate('=ROUND(3.14159, 2)', SAMPLE_GRID).value, 3.14);
+  assert.equal(engine.evaluate('=ROUND(1.005, 2)', SAMPLE_GRID).value, 1.01);
+  assert.equal(engine.evaluate('=ROUND(2.675, 2)', SAMPLE_GRID).value, 2.68);
+  assert.equal(engine.evaluate('=ROUND(2.3 * 1.15, 2)', SAMPLE_GRID).value, 2.65);
+
+  // Zero decimal places & half-away-from-zero on negative numbers
+  assert.equal(engine.evaluate('=ROUND(2.5, 0)', SAMPLE_GRID).value, 3);
+  assert.equal(engine.evaluate('=ROUND(-2.5, 0)', SAMPLE_GRID).value, -3);
+  assert.equal(engine.evaluate('=ROUND(-1.005, 2)', SAMPLE_GRID).value, -1.01);
+
+  // Negative num_digits (tens, hundreds, thousands) & cell references
+  assert.equal(engine.evaluate('=ROUND(1234.56, -2)', SAMPLE_GRID).value, 1200);
+  assert.equal(engine.evaluate('=ROUND(1250, -2)', SAMPLE_GRID).value, 1300);
+  assert.equal(engine.evaluate('=ROUND(-1250, -2)', SAMPLE_GRID).value, -1300);
+  assert.equal(engine.evaluate('=ROUND(D4 / 3, 1)', SAMPLE_GRID).value, 250);
+  assert.equal(engine.evaluate('=ROUND(0, 2)', SAMPLE_GRID).value, 0);
+  assert.equal(engine.evaluate('=ROUND(12.345, 1.9)', SAMPLE_GRID).value, 12.3);
+
+  // Wrong argument count or multi-cell range -> #VALUE!
+  assert.equal(engine.evaluate('=ROUND(3.14)', SAMPLE_GRID).errorCode, ExcelErrorCode.VALUE);
+  assert.equal(engine.evaluate('=ROUND(3.14, 1, 2)', SAMPLE_GRID).errorCode, ExcelErrorCode.VALUE);
+  assert.equal(engine.evaluate('=ROUND(D2:D5, 0)', SAMPLE_GRID).errorCode, ExcelErrorCode.VALUE);
+});
+
+test('18. SUMPRODUCT supports single and multiple same-size 1D ranges, ignores non-numeric cells, and enforces dimensions', () => {
+  const weightedGrid = {
+    headers: ['Item', 'Price', 'Qty', 'Weight', 'Note'],
+    rows: [
+      ['Alpha', 100, 2, 0.5, 'ok'],
+      ['Beta', 250, 4, 0.25, 10],
+      ['Gamma', 80, 5, 0.1, null],
+      ['Delta', 'N/A', 3, 0.15, true],
+    ],
+    startRow: 1,
+    extraCells: {
+      G1: 2,
+      H1: 3,
+      I1: 4,
+      G2: 10,
+      H2: 20,
+      I2: 30,
+    },
+  };
+
+  // Single 1D range -> sums numeric cells, ignores text
+  const single = engine.evaluate('=SUMPRODUCT(B2:B5)', weightedGrid);
+  assert.equal(single.ok, true);
+  assert.equal(single.value, 430);
+
+  // Two vertical 1D ranges (Price * Qty): 100*2 + 250*4 + 80*5 + 0*3 = 1600
+  const twoRanges = engine.evaluate('=SUMPRODUCT(B2:B5, C2:C5)', weightedGrid);
+  assert.equal(twoRanges.ok, true);
+  assert.equal(twoRanges.value, 1600);
+
+  // Three vertical 1D ranges: 100*2*0.5 + 250*4*0.25 + 80*5*0.1 + 0 = 100 + 250 + 40 = 390
+  const threeRanges = engine.evaluate('=SUMPRODUCT(B2:B5, C2:C5, D2:D5)', weightedGrid);
+  assert.equal(threeRanges.ok, true);
+  assert.equal(threeRanges.value, 390);
+
+  // Horizontal 1D ranges: 2*10 + 3*20 + 4*30 = 200
+  const horiz = engine.evaluate('=SUMPRODUCT(G1:I1, G2:I2)', weightedGrid);
+  assert.equal(horiz.ok, true);
+  assert.equal(horiz.value, 200);
+
+  // Non-numeric text/blank/boolean cells in range treated as 0 (only row 3 -> 250*10 = 2500)
+  const mixedTypes = engine.evaluate('=SUMPRODUCT(B2:B5, E2:E5)', weightedGrid);
+  assert.equal(mixedTypes.ok, true);
+  assert.equal(mixedTypes.value, 2500);
+
+  // Combined ROUND + SUMPRODUCT
+  const combo = engine.evaluate('=ROUND(SUMPRODUCT(B2:B4, C2:C4) / SUM(C2:C4), 2)', weightedGrid);
+  assert.equal(combo.ok, true);
+  assert.equal(combo.value, 145.45);
+
+  // Dimension mismatch / orientation mismatch / empty / omitted args -> #VALUE!
+  assert.equal(engine.evaluate('=SUMPRODUCT(B2:B5, C2:C4)', weightedGrid).errorCode, ExcelErrorCode.VALUE);
+  assert.equal(engine.evaluate('=SUMPRODUCT(B2:B4, G1:I1)', weightedGrid).errorCode, ExcelErrorCode.VALUE);
+  assert.equal(engine.evaluate('=SUMPRODUCT()', weightedGrid).errorCode, ExcelErrorCode.VALUE);
+  assert.equal(engine.evaluate('=SUMPRODUCT(B2:B5, , C2:C5)', weightedGrid).errorCode, ExcelErrorCode.VALUE);
+  assert.equal(engine.evaluate('=SUMPRODUCT(B2:B5, )', weightedGrid).ok, false);
+});
+
 test('Operators, precedence, percentages, and security boundaries work properly', () => {
   assert.equal(engine.evaluate('=10 + 2 * 3^2', SAMPLE_GRID).value, 28);
   assert.equal(engine.evaluate('=200 * 15%', SAMPLE_GRID).value, 30);
@@ -301,6 +388,23 @@ test('Layer 1 static rules accept IFERROR & XLOOKUP without UNSUPPORTED_FUNCTION
   assert.ok(badXlookupMode.some((f) => f.ruleId === 'XLOOKUP_INVALID_MATCH_MODE' && f.suggestion.includes('下一步：')));
 });
 
+test('Layer 1 static rules accept ROUND & SUMPRODUCT and flag argument/dimension errors', () => {
+  const okRound = runLayer1StaticRules({ formula: '=ROUND(D2/3, 2)', locale: 'zh-TW' });
+  assert.equal(okRound.some((f) => f.ruleId === 'UNSUPPORTED_FUNCTION'), false);
+
+  const okSumproduct = runLayer1StaticRules({ formula: '=SUMPRODUCT(B2:B6, C2:C6)', locale: 'zh-TW' });
+  assert.equal(okSumproduct.some((f) => f.ruleId === 'UNSUPPORTED_FUNCTION'), false);
+
+  const badRound = runLayer1StaticRules({ formula: '=ROUND(D2)', locale: 'zh-TW' });
+  assert.ok(badRound.some((f) => f.ruleId === 'ROUND_INVALID_ARGS' && f.suggestion.includes('下一步：')));
+
+  const badSpEmpty = runLayer1StaticRules({ formula: '=SUMPRODUCT()', locale: 'zh-TW' });
+  assert.ok(badSpEmpty.some((f) => f.ruleId === 'SUMPRODUCT_INVALID_ARGS' && f.suggestion.includes('下一步：')));
+
+  const badSpDims = runLayer1StaticRules({ formula: '=SUMPRODUCT(B2:B6, C2:C5)', locale: 'zh-TW' });
+  assert.ok(badSpDims.some((f) => f.ruleId === 'SUMPRODUCT_RANGE_MISMATCH' && f.suggestion.includes('下一步：')));
+});
+
 test('Layer 1 static error findings in zh-TW always include a plain-language next-step suggestion', () => {
   const sampleCases = [
     '',
@@ -317,6 +421,9 @@ test('Layer 1 static error findings in zh-TW always include a plain-language nex
     '=SUMIFS(D2:D9, B2:B8, "台北")',
     '=COUNTIFS(B2:B9)',
     '=IFS(B2>=100, "A")',
+    '=ROUND(D2)',
+    '=SUMPRODUCT(B2:B6, C2:C5)',
+    '=ROUNDUP(D2, 0)',
     '=5700',
   ];
 

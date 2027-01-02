@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 /**
  * Zero-dependency static site builder for Cloudflare Pages (`dist/`).
- * - Copies SPA assets (`index.html`, `src/`, `public/`)
+ * - Copies SPA assets (`index.html`, `src/`, `public/`, including `robots.txt` & `sitemap.xml`)
  * - Generates fresh `dist/llms.txt` from SSOT
- * - Generates clean-URL entry pages for `/privacy`, `/terms`, `/support`
- * - Generates Cloudflare Pages `_redirects`, `_headers`, `robots.txt`, and `sitemap.xml`
+ * - Generates clean-URL entry pages for `/privacy`, `/terms`, `/support` with per-page canonical URLs
+ * - Generates Cloudflare Pages `_redirects` and `_headers`
  * - Optionally injects `FXDRILL_DIAGNOSE_API_URL` into `dist/src/config/appConfig.js`
  */
 
@@ -63,9 +63,12 @@ export function buildDist({ diagnoseApiUrl = process.env.FXDRILL_DIAGNOSE_API_UR
   copyRecursive(path.join(ROOT_DIR, 'src'), path.join(DIST_DIR, 'src'));
   copyRecursive(path.join(ROOT_DIR, 'public'), DIST_DIR);
 
-  const distFaviconPath = path.join(DIST_DIR, 'favicon.svg');
-  if (!fs.existsSync(distFaviconPath)) {
-    throw new Error('Missing required asset: public/favicon.svg was not copied to dist/favicon.svg');
+  const requiredPublicAssets = ['favicon.svg', 'robots.txt', 'sitemap.xml'];
+  for (const asset of requiredPublicAssets) {
+    const distAssetPath = path.join(DIST_DIR, asset);
+    if (!fs.existsSync(distAssetPath)) {
+      throw new Error(`Missing required asset: public/${asset} was not copied to dist/${asset}`);
+    }
   }
 
   // Always write freshly generated llms.txt into dist/llms.txt
@@ -94,7 +97,10 @@ export function buildDist({ diagnoseApiUrl = process.env.FXDRILL_DIAGNOSE_API_UR
     fs.mkdirSync(dir, { recursive: true });
     const pageHtml = indexHtml
       .replace(/<title>.*?<\/title>/, `<title>${route.title}</title>`)
-      .replace(/href="https:\/\/fxdrill\.lowkeylab\.app\/"/, `href="${route.canonical}"`)
+      .replace(
+        /<link rel="canonical" href="https:\/\/fxdrill\.lowkeylab\.app\/" \/>/,
+        `<link rel="canonical" href="${route.canonical}" />`
+      )
       .replace(
         /<meta property="og:url" content="https:\/\/fxdrill\.lowkeylab\.app\/" \/>/,
         `<meta property="og:url" content="${route.canonical}" />`
@@ -130,28 +136,6 @@ export function buildDist({ diagnoseApiUrl = process.env.FXDRILL_DIAGNOSE_API_UR
       '/llms.txt',
       '  Content-Type: text/plain; charset=utf-8',
       '  Cache-Control: public, max-age=3600',
-      '',
-    ].join('\n'),
-    'utf8'
-  );
-
-  // robots.txt & sitemap.xml for clean public indexing
-  fs.writeFileSync(
-    path.join(DIST_DIR, 'robots.txt'),
-    'User-agent: *\nAllow: /\nSitemap: https://fxdrill.lowkeylab.app/sitemap.xml\n',
-    'utf8'
-  );
-
-  fs.writeFileSync(
-    path.join(DIST_DIR, 'sitemap.xml'),
-    [
-      '<?xml version="1.0" encoding="UTF-8"?>',
-      '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
-      '  <url><loc>https://fxdrill.lowkeylab.app/</loc></url>',
-      '  <url><loc>https://fxdrill.lowkeylab.app/privacy</loc></url>',
-      '  <url><loc>https://fxdrill.lowkeylab.app/terms</loc></url>',
-      '  <url><loc>https://fxdrill.lowkeylab.app/support</loc></url>',
-      '</urlset>',
       '',
     ].join('\n'),
     'utf8'

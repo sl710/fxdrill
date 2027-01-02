@@ -61,10 +61,10 @@ export function generateLlmsContent() {
 ${questionLines}
 
 ## Clean Routes
-- \`${APP_CONFIG.url}/\` — Interactive Excel formula drill workspace
+- \`${APP_CONFIG.url}/\` — Interactive Excel formula drill workspace (supports \`?q=<questionId>\` direct drill links)
 - \`${APP_CONFIG.url}${APP_CONFIG.legalRoutes.privacy}\` — Privacy policy
 - \`${APP_CONFIG.url}${APP_CONFIG.legalRoutes.terms}\` — Terms of use
-- \`${APP_CONFIG.url}${APP_CONFIG.legalRoutes.support}\` — Support & FAQ
+- \`${APP_CONFIG.url}${APP_CONFIG.legalRoutes.support}\` — Support, FAQ & Changelog
 - \`${APP_CONFIG.url}/llms.txt\` — Machine-readable project summary
 
 ## Documentation

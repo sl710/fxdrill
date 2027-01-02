@@ -17,13 +17,13 @@ import {
 
 /**
  * Safe, zero-dependency, MIT-licensed AST formula evaluator.
- * Strictly avoids eval / new Function and enforces the 16-function FxDrill whitelist.
+ * Strictly avoids eval / new Function and enforces the 18-function FxDrill whitelist.
  */
 export class SafeAstFormulaEngine extends FormulaEngineAdapter {
   constructor() {
     super({
       name: 'FxDrill-SafeAST',
-      version: '1.2.0',
+      version: '1.3.0',
       license: 'MIT',
     });
   }
@@ -212,7 +212,7 @@ export class SafeAstFormulaEngine extends FormulaEngineAdapter {
           if (!WHITELIST_SET.has(fnName)) {
             return new FormulaError(
               ExcelErrorCode.NAME,
-              `Function "${fnName}" is not in the FxDrill 16-function whitelist`
+              `Function "${fnName}" is not in the FxDrill 18-function whitelist`
             );
           }
           const impl = WHITELIST_FUNCTION_IMPLS[fnName];
